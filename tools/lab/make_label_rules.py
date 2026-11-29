@@ -43,22 +43,41 @@ def _epoch(text: str) -> float:
     return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp()
 
 
-def load_log(path: Path) -> list[dict]:
-    rows = []
-    seen = set()
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+def _closed_entries(path: Path) -> list[tuple[int, dict]]:
+    """One closing entry per scenario. The journal has an open line (status open-before-start) and a
+    closing line (with pcapng) per scenario; the closing line is the one kept. A scenario with only an
+    open line never closed, so it is an error (fail closed) rather than silently dropped."""
+    entries: dict[str, tuple[int, dict]] = {}
+    opened: dict[str, int] = {}
+    # utf-8-sig: PowerShell may write a byte-order mark at the start of the file.
+    for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
         if not line.strip():
             continue
         try:
             row = json.loads(line)
         except json.JSONDecodeError as error:
             raise LogError(f"line {number}: invalid JSON ({error})") from None
+        sid = row.get("scenario_id")
+        if not sid:
+            raise LogError(f"line {number}: missing scenario_id")
+        if row.get("status") == "open-before-start":
+            opened.setdefault(sid, number)
+            continue
+        # A rerun of the same scenario overwrites its pcapng file, so the last closing entry is the one
+        # that matches the file on disk. The earlier closing entry is dropped.
+        entries[sid] = (number, row)
+    for sid, number in opened.items():
+        if sid not in entries:
+            raise LogError(f"line {number}: scenario {sid} was opened but never closed")
+    return sorted(entries.values(), key=lambda item: item[0])
+
+
+def load_log(path: Path) -> list[dict]:
+    rows = []
+    for number, row in _closed_entries(path):
         for key in REQUIRED:
             if not row.get(key):
                 raise LogError(f"line {number}: missing {key}")
-        if row["scenario_id"] in seen:
-            raise LogError(f"line {number}: duplicate scenario_id {row['scenario_id']}")
-        seen.add(row["scenario_id"])
         start, end = _epoch(row["start_utc"]), _epoch(row["end_utc"])
         if not end > start:
             raise LogError(f"line {number}: end must be after start")

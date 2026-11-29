@@ -75,7 +75,32 @@ def test_invalid_rows_are_rejected(tmp_path, change, message):
         mlr.load_log(log)
 
 
-def test_duplicate_scenario_id_is_rejected(tmp_path):
-    log = _write(tmp_path, ATTACK, ATTACK)
-    with pytest.raises(mlr.LogError, match="duplicate"):
+def test_open_then_close_lines_keep_the_closing_entry(tmp_path):
+    opened = {**ATTACK, "status": "open-before-start", "end_utc": ATTACK["start_utc"]}
+    log = _write(tmp_path, opened, ATTACK)
+    rules = mlr.build_rules(mlr.load_log(log), "d" * 64)
+    assert len(rules["rules"]) == 1
+    assert rules["rules"][0]["time_to"] - rules["rules"][0]["time_from"] == 120
+
+
+def test_open_without_close_fails_closed(tmp_path):
+    opened = {**ATTACK, "status": "open-before-start"}
+    log = _write(tmp_path, opened)
+    with pytest.raises(mlr.LogError, match="never closed"):
         mlr.load_log(log)
+
+
+def test_byte_order_mark_is_accepted(tmp_path):
+    path = tmp_path / "lab-log.jsonl"
+    path.write_bytes(b"\xef\xbb\xbf" + json.dumps(ATTACK).encode("utf-8") + b"\n")
+    rules = mlr.build_rules(mlr.load_log(path), "e" * 64)
+    assert len(rules["rules"]) == 1
+
+
+def test_rerun_keeps_the_last_closing_entry(tmp_path):
+    first = {**ATTACK, "end_utc": "2026-11-24T10:01:00Z"}
+    rerun = {**ATTACK, "start_utc": "2026-11-24T11:00:00Z", "end_utc": "2026-11-24T11:02:00Z"}
+    log = _write(tmp_path, first, rerun)
+    rules = mlr.build_rules(mlr.load_log(log), "f" * 64)
+    assert len(rules["rules"]) == 1
+    assert rules["rules"][0]["time_from"] == mlr._epoch("2026-11-24T11:00:00Z")
