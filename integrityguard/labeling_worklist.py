@@ -25,3 +25,22 @@ def build_worklist(queue_event_ids: set, events: list[dict], n_queue: int, n_oth
                       "snapshot_sha256": event.get("snapshot_sha256"), "source": source,
                       "endpoints": endpoints})
     return items
+
+
+def worklist_status(items: list[dict], reviews, events: list[dict]) -> dict:
+    """Per snapshot: 'unlabeled' (no vote), 'partial' (some endpoints voted), or 'accepted' (every endpoint
+    has an accepted vote). Read-only: asks the ledger, writes nothing."""
+    by_id = {e["event_id"]: e for e in events}
+    status = {}
+    for item in items:
+        event = by_id.get(item["event_id"]) or {}
+        votes = [reviews.decision(item["event_id"], fid, item["snapshot_sha256"]).get("accepted")
+                 for fid in item["endpoints"]]
+        if not any(votes) and not any(reviews.decision(item["event_id"], fid, item["snapshot_sha256"]).get("review_ids")
+                                      for fid in item["endpoints"]):
+            status[item["event_id"]] = "unlabeled"
+        elif all(votes):
+            status[item["event_id"]] = "accepted"
+        else:
+            status[item["event_id"]] = "partial"
+    return status
