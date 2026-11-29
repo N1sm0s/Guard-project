@@ -22,3 +22,9 @@ def test_firing_rules_explain_the_feature_value():
 
 def test_non_numeric_values_are_ignored():
     assert hints({"port_scan_suspected_count": "много"}) == []
+
+
+def test_every_firing_hint_names_a_next_check():
+    found = hints({"port_scan_suspected_count": 2, "unattributed_endpoint_share": 0.9})
+    assert found, "rules must fire for these values"
+    assert all(h.get("next") for h in found)

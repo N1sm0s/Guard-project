@@ -24,6 +24,17 @@ _RULES = (
      "Повышена доля сокетов в TIME_WAIT/RESET; это не подтверждает блокировку или атаку."),
 )
 
+NEXT_CHECK = {
+    "port_scan_suspected_count": "Определите процесс, который открыл соединения на разные порты, и сверьте с тем, что запускали сами.",
+    "unattributed_endpoint_share": "Сверьте соединения без процесса: какие программы их открыли и запускали ли вы их сами.",
+    "new_remote_endpoint_count": "Сверьте новые адреса с сервисами, которыми вы пользовались в это время.",
+    "packet_rate_zscore": "Сравните интенсивность с обычной активностью этого же процесса за последние часы.",
+    "byte_rate_zscore": "Сравните объём данных с обычной активностью этого же процесса за последние часы.",
+    "non_https_endpoint_share": "Проверьте протокол приложения на нестандартных портах и то, шифруется ли трафик.",
+    "suspicious_port_match_count": "Определите приложение на этом порту и подтвердите, что оно ваше.",
+    "blocked_state_ratio": "Повторите снимок позже: если доля сбрасываемых сокетов не падает, проверьте приложение, которое их создаёт.",
+}
+
 ADVICE_NOTE = "Это подсказка для ручной проверки, не вердикт и не основание для блокировки."
 
 
@@ -35,5 +46,6 @@ def hints(features: dict | None) -> list[dict]:
     for name, fires, reason in _RULES:
         value = features.get(name)
         if isinstance(value, (int, float)) and fires(value):
-            found.append({"feature": name, "value": round(float(value), 3), "reason": reason})
+            found.append({"feature": name, "value": round(float(value), 3), "reason": reason,
+                          "next": NEXT_CHECK[name]})
     return found

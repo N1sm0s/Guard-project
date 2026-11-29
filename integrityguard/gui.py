@@ -906,6 +906,15 @@ class MainWindow(QMainWindow):
         p.lay.addWidget(card(self.audit_note, self.audit_table, audit_btns,
                              title="Самообучение: аудит карантина (нужно подтверждение человека)"))
 
+        self.decision_note = label("", muted=True, wrap=True)
+        self.decision_filter = QLineEdit()
+        self.decision_filter.setPlaceholderText("Фильтр по оператору (пусто — все)")
+        self.decision_filter.textChanged.connect(lambda _t: self._load_decisions())
+        self.decision_table = table(["Время (UTC)", "Оператор", "Решение", "Событие", "Цепочка"], 1)
+        self.decision_table.setMinimumHeight(140)
+        p.lay.addWidget(card(self.decision_note, self.decision_filter, self.decision_table,
+                             title="Журнал решений проверки (только чтение; блокировки этим не выполняются)"))
+
         self.ch_net = LiveLine("пак./с")
         self.ch_net.empty_text = "Идёт сбор данных о сети…"
         self.ch_net_out = LiveLine("пак./с")
@@ -1057,6 +1066,7 @@ class MainWindow(QMainWindow):
         last = f" Последняя проверка: {_when(evs[-1]['time'])}." if evs else " Проверок ещё не было."
         self.mon_state.setText(mode + last + f" Обновление панели: {time.strftime('%H:%M:%S')}.")
         self._load_audit()
+        self._load_decisions()
 
     def _monitor_signature(self):
         registry = Path(self.cfg("registry")) / "events.jsonl"
@@ -1107,6 +1117,27 @@ class MainWindow(QMainWindow):
             "использует отдельный процесс, до 4 CPU-потоков и доступную CUDA. "
             "Рабочая модель не меняется до независимой оценки.")
 
+    def _load_decisions(self):
+        """Read-only view of operator decisions. Shown only when the whole audit chain verifies."""
+        from .check_audit import filter_entries, read_verified
+        ok, entries = read_verified(DATA / "audit" / "network_check_audit.jsonl")
+        self.decision_table.setSortingEnabled(False)
+        self.decision_table.setRowCount(0)
+        if not ok:
+            self.decision_note.setText("Цепочка журнала не проверена или повреждена — записи не показаны.")
+            self.decision_table.setSortingEnabled(True)
+            return
+        operator = self.decision_filter.text().strip() or None
+        rows = filter_entries(entries, kind="operator_decision", operator=operator)
+        names = {"allow": "допустить", "hold": "оставить на проверке", "block": "отметить как блокировку"}
+        for entry in rows:
+            body = entry.get("body", {})
+            add_row(self.decision_table, [str(body.get("utc", "")), str(body.get("operator", "")),
+                                          names.get(body.get("decision"), str(body.get("decision", ""))),
+                                          str(body.get("event_id", "")), "проверена"])
+        self.decision_table.setSortingEnabled(True)
+        self.decision_note.setText(f"Записей решений: {len(rows)} из {len(entries)} в проверенной цепочке.")
+
     def _audit_confirm(self, is_attack: bool):
         row = self.audit_table.currentRow()
         if row < 0:
@@ -1130,6 +1161,7 @@ class MainWindow(QMainWindow):
             self.notify(str(error), "error")
             return
         self._load_audit()
+        self._load_decisions()
         self._maybe_run_scheduled_candidate()
 
     def _maybe_run_scheduled_candidate(self):
@@ -1145,6 +1177,7 @@ class MainWindow(QMainWindow):
             if message:
                 self.notify(message, "info")
             self._load_audit()
+            self._load_decisions()
             self._refresh_candidate_options()
 
         worker = self.run_bg(self._finetune_online, done, silent=True)
@@ -1897,7 +1930,8 @@ class MainWindow(QMainWindow):
         found = _hints(ev.get("_hint_features"))
         muted_note = f"<br><span style='color:#8a8f99'>{ADVICE_NOTE}</span>"
         if found:
-            items = "".join(f"<li>{h['reason']} <span style='color:#8a8f99'>({h['feature']} = {h['value']})</span></li>"
+            items = "".join(f"<li>{h['reason']} <span style='color:#8a8f99'>({h['feature']} = {h['value']})</span>"
+                            f"<br><i>Что проверить:</i> {h['next']}</li>"
                             for h in found)
             self.hints_lbl.setText(f"<ul>{items}</ul>{muted_note}")
         else:

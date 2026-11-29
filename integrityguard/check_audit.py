@@ -280,3 +280,30 @@ def verify(path: Path) -> bool:
         return True
     except (AuditLogError, OSError, TypeError, ValueError):
         return False
+
+
+def read_verified(path: Path) -> tuple[bool, list[dict]]:
+    """Entries of the chain for display, only when the whole chain verifies. Never returns unverified rows."""
+    path = Path(path)
+    try:
+        with _exclusive_lock(path):
+            entries, _hashes, _head = _inspect_locked(path)
+        return True, entries
+    except (AuditLogError, OSError, TypeError, ValueError):
+        return False, []
+
+
+def filter_entries(entries: list[dict], *, kind: str | None = None, operator: str | None = None,
+                   event_id: str | None = None) -> list[dict]:
+    """Filter by body fields. A None argument does not filter."""
+    out = []
+    for entry in entries:
+        body = entry.get("body", {}) if isinstance(entry, dict) else {}
+        if kind is not None and body.get("kind") != kind:
+            continue
+        if operator is not None and body.get("operator") != operator:
+            continue
+        if event_id is not None and body.get("event_id") != event_id:
+            continue
+        out.append(entry)
+    return out
