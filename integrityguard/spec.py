@@ -3,7 +3,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-import torch
+
+
+class _LazyTorch:
+    """Loads torch on first runtime use; annotations are strings (from __future__ import annotations)."""
+
+    def __getattr__(self, name):
+        import torch as _torch
+        return getattr(_torch, name)
+
+
+torch = _LazyTorch()
 
 # Классы нарушений целостности (выход детектора)
 CLASSES = [

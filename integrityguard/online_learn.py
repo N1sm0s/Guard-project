@@ -21,7 +21,17 @@ import time
 from pathlib import Path
 
 import numpy as np
-import torch
+
+
+class _LazyTorch:
+    """Loads torch on first use. Importing this module (at app startup) must not pay the torch import cost."""
+
+    def __getattr__(self, name):
+        import torch as _torch
+        return getattr(_torch, name)
+
+
+torch = _LazyTorch()
 
 AUDIT_RATE = 0.15  # доля карантинных пакетов (REVIEW/BLOCK), ставящихся на аудит
 MIN_CANDIDATE_SAMPLES = 20
