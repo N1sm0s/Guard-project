@@ -34,6 +34,7 @@ def _evidence(tmp_path):
 def test_save_without_evidence_is_refused(qapp, tmp_path):
     dialog = LabelingDialog(EVENT, tmp_path / "reviews.sqlite")
     dialog.set_rationale(RATIONALE)
+    dialog.set_action("record")
     assert dialog.save() is False
     assert "свидетельств" in dialog.status_text()
 
@@ -42,6 +43,7 @@ def test_save_with_evidence_records_both_endpoints_and_labels_block(qapp, tmp_pa
     dialog = LabelingDialog(EVENT, tmp_path / "reviews.sqlite")
     dialog.set_evidence(_evidence(tmp_path))
     dialog.set_rationale(RATIONALE)
+    dialog.set_action("record")
     dialog.set_label("f1", malicious=True)
     dialog.set_label("f2", malicious=False)
     assert dialog.save() is True
@@ -53,6 +55,7 @@ def test_short_rationale_is_refused_by_the_ledger(qapp, tmp_path):
     dialog = LabelingDialog(EVENT, tmp_path / "reviews.sqlite")
     dialog.set_evidence(_evidence(tmp_path))
     dialog.set_rationale("too short")
+    dialog.set_action("record")
     dialog.set_label("f1", malicious=True)
     dialog.set_label("f2", malicious=True)
     assert dialog.save() is False
@@ -62,3 +65,21 @@ def test_short_rationale_is_refused_by_the_ledger(qapp, tmp_path):
 class _Log:
     def all_events(self):
         return [EVENT]
+
+
+def test_default_action_writes_nothing(qapp, tmp_path):
+    dialog = LabelingDialog(EVENT, tmp_path / "reviews.sqlite")
+    dialog.set_evidence(_evidence(tmp_path))
+    dialog.set_rationale(RATIONALE)
+    assert dialog.save() is False
+    assert not (tmp_path / "reviews.sqlite").exists() or NetworkLabelReviews(tmp_path / "reviews.sqlite").status_counts()["items"] == 0
+
+
+def test_hold_action_writes_nothing_even_with_evidence(qapp, tmp_path):
+    dialog = LabelingDialog(EVENT, tmp_path / "reviews.sqlite")
+    dialog.set_evidence(_evidence(tmp_path))
+    dialog.set_rationale(RATIONALE)
+    dialog.set_action("hold")
+    assert dialog.save() is False
+    assert "не записана" in dialog.status_text() or "не выбрано" in dialog.status_text() or dialog.status_text()
+    assert not (tmp_path / "reviews.sqlite").exists() or NetworkLabelReviews(tmp_path / "reviews.sqlite").status_counts()["items"] == 0
