@@ -1878,6 +1878,20 @@ class MainWindow(QMainWindow):
         self.label_snapshot_btn.clicked.connect(self._open_snapshot_labeling)
         dec_col.addWidget(self.label_snapshot_btn)
         p.lay.addWidget(card(dec_col, title="Решение оператора"))
+        # Очередь разметки: метки ставит человек; здесь только список и открытие диалога
+        self.work_note = label("Нажмите «Обновить очередь», чтобы загрузить список снимков для разметки.",
+                               muted=True, wrap=True)
+        self.work_table = table(["Снимок", "Время (UTC)", "Адресов", "Статус", "Согласие"], 1)
+        self.work_table.setMinimumHeight(160)
+        work_refresh = QPushButton("Обновить очередь")
+        work_refresh.clicked.connect(self._load_labeling_queue)
+        work_open = QPushButton("Разметить выбранный")
+        work_open.clicked.connect(self._open_selected_for_labeling)
+        work_btns = QHBoxLayout()
+        work_btns.addWidget(work_refresh)
+        work_btns.addWidget(work_open)
+        work_btns.addStretch(1)
+        p.lay.addWidget(card(self.work_note, self.work_table, work_btns, title="Очередь разметки"))
         p.lay.addStretch(1)
         # Автоматически запустить анализ после инициализации страницы
         self._check_busy = False
@@ -1949,6 +1963,53 @@ class MainWindow(QMainWindow):
             actions_html += "<br><br>\u26a0\ufe0f <b>Рекомендуется ручная проверка</b> данного события."
         self.actions.setText(actions_html)
         self._last_ev = ev
+    def _load_labeling_queue(self):
+        """Read-only: loads the latest worklist file and shows status and reviewer agreement per snapshot."""
+        import json
+        from .labeling_tools import queue_rows
+        from .network_evidence import NetworkEventLog
+        from .network_label_reviews import NetworkLabelReviews
+        files = sorted((DATA / "labeling").glob("worklist-*.json"))
+        self.work_table.setSortingEnabled(False)
+        self.work_table.setRowCount(0)
+        if not files:
+            self.work_note.setText("Файл списка не найден: сначала соберите worklist.")
+            return
+        items = json.loads(files[-1].read_text(encoding="utf-8"))["items"]
+        event_log = NetworkEventLog(DATA / "online" / "network_events.sqlite")
+        events = {}
+        for item in items:
+            event = event_log.get(item["event_id"])
+            if event is not None:
+                events[item["event_id"]] = event
+        reviews = NetworkLabelReviews(DATA / "online" / "network_label_reviews.sqlite")
+        rows = queue_rows(items, events, reviews)
+        names = {"unlabeled": "не размечен", "partial": "частично", "accepted": "принят"}
+        for row in rows:
+            add_row(self.work_table, [row["event_id"], row["captured_at_utc"], str(row["endpoints"]),
+                                      names.get(row["status"], row["status"]), row["agreement"]])
+            self.work_table.item(self.work_table.rowCount() - 1, 0).setData(Qt.UserRole, row["event_id"])
+        self.work_table.setSortingEnabled(True)
+        accepted = sum(1 for r in rows if r["status"] == "accepted")
+        self.work_note.setText(f"Список: {files[-1].name}. Принято: {accepted} из {len(rows)}. "
+                               f"Осталось разметить: {len(rows) - accepted}.")
+
+    def _open_selected_for_labeling(self):
+        """Opens the labeling dialog for the selected worklist row. The dialog is the only writer."""
+        from .labeling_dialog import LabelingDialog
+        from .network_evidence import NetworkEventLog
+        row = self.work_table.currentRow()
+        if row < 0:
+            self.work_note.setText("Сначала выберите снимок в таблице.")
+            return
+        event_id = self.work_table.item(row, 0).data(Qt.UserRole)
+        event = NetworkEventLog(DATA / "online" / "network_events.sqlite").get(event_id)
+        if event is None:
+            self.work_note.setText("Снимок не найден в журнале событий.")
+            return
+        LabelingDialog(event, DATA / "online" / "network_label_reviews.sqlite", self).exec()
+        self._load_labeling_queue()
+
     def _open_snapshot_labeling(self):
         """Opens the per-endpoint labeling dialog for the snapshot currently shown. Writes to the ledger only."""
         from .labeling_dialog import LabelingDialog

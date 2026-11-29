@@ -63,3 +63,19 @@ def agreement_report(items: list[dict], reviews) -> list[dict]:
         report.append({"event_id": item["event_id"], "status": status, "reviewers": sorted(reviewers),
                        "per_endpoint": per_endpoint})
     return report
+
+
+def queue_rows(items: list[dict], events_by_id: dict, reviews) -> list[dict]:
+    """One display row per worklist item: status (unlabeled / partial / accepted) and reviewer agreement."""
+    from .labeling_worklist import worklist_status
+    events = [events_by_id[i["event_id"]] for i in items if i["event_id"] in events_by_id]
+    status = worklist_status(items, reviews, events)
+    agreement = {r["event_id"]: r["status"] for r in agreement_report(items, reviews)}
+    rows = []
+    for item in items:
+        event = events_by_id.get(item["event_id"]) or {}
+        rows.append({"event_id": item["event_id"], "captured_at_utc": event.get("captured_at_utc") or "",
+                     "endpoints": len(item.get("endpoints") or []),
+                     "status": status.get(item["event_id"], "unlabeled"),
+                     "agreement": agreement.get(item["event_id"], "none")})
+    return rows

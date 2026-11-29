@@ -57,3 +57,15 @@ def test_agreement_report_flags_conflict_and_agreement(tmp_path, monkeypatch):
     monkeypatch.setattr(nlr, "reviewer_identity", lambda: "second-reviewer")
     reviews.propose("e1", "f1", "d" * 64, False, ev, RATIONALE)
     assert agreement_report([ITEM], reviews)[0]["status"] == "disputed"
+
+
+def test_queue_rows_show_status_and_agreement_for_every_item(tmp_path):
+    from integrityguard.labeling_tools import queue_rows
+    reviews = NetworkLabelReviews(tmp_path / "r.sqlite")
+    rows = queue_rows([ITEM], {"e1": EVENT}, reviews)
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["event_id"] == "e1"
+    assert row["endpoints"] == 2
+    assert row["status"] == "unlabeled"
+    assert row["agreement"] == "none"
