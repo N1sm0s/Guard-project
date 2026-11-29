@@ -12,12 +12,18 @@ tests: it depends on outbound network access and a third-party service being
 reachable, so it skips (rather than fails) when that's not the case -- a
 network-dependent smoke test should never turn an unrelated CI run red.
 """
+
 from __future__ import annotations
 
+import os
 import urllib.error
 import urllib.request
 
 import pytest
+
+pytestmark = pytest.mark.skipif(
+    os.environ.get("IG_LIVE_TESTS") != "1",
+    reason="live OSV test: set IG_LIVE_TESTS=1 to run (needs network access to api.osv.dev)")
 
 from integrityguard import threat_intel
 from integrityguard.spec import Dep

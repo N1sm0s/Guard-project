@@ -1,6 +1,7 @@
 """Проверки: сканер, согласованность «корпус в памяти» <-> «пакет на диске», сквозной цикл."""
 import json
 
+import pytest
 import torch
 
 from integrityguard.collect import export_corpus, load_control, load_package
@@ -111,18 +112,27 @@ def test_disk_roundtrip_matches_memory(tmp_path):
     assert checked == len(labels) and checked >= 1
 
 
-def test_end_to_end(tmp_path):
+@pytest.fixture(scope="session")
+def trained_run(tmp_path_factory):
+    """Train once per test session: the same corpus and seed give the same detector for every caller."""
+    from integrityguard.corpus import build_corpus
+    from integrityguard.train import run_experiment
+    base = tmp_path_factory.mktemp("trained")
+    samples = build_corpus(60, seed=3)
+    _, rep = run_experiment(samples, base / "run", epochs=25, ablation=False, log=lambda s: None)
+    return base, samples, rep
+
+
+def test_end_to_end(tmp_path, trained_run):
     from integrityguard.corpus import build_corpus
     from integrityguard.system import IntegrityGuard
-    from integrityguard.train import run_experiment
-    samples = build_corpus(60, seed=3)
+    base, samples, rep = trained_run
     assert {s["y"] for s in samples} == set(range(len(CLASSES)))
     assert len({s["pid"] for s in samples}) == len(samples)
-    _, rep = run_experiment(samples, tmp_path / "run", epochs=25, ablation=False, log=lambda s: None)
     assert rep["hybrid"]["binary"]["auc"] > 0.9
     export_corpus(tmp_path / "pk", 1, seed=42)
     proj = tmp_path / "pk" / "project_000"
-    g = IntegrityGuard(tmp_path / "reg", tmp_path / "run" / "detector.pt",
+    g = IntegrityGuard(tmp_path / "reg", base / "run" / "detector.pt",
                        (tmp_path / "pk" / "signing.key").read_bytes(), public_intel_enabled=False)
     g.register_baseline(proj / "reference", proj / "control.npz")
     ev = g.check(proj / "reference", index_path=proj / "trusted_index.json")
