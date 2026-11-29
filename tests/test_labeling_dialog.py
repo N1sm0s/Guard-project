@@ -83,3 +83,12 @@ def test_hold_action_writes_nothing_even_with_evidence(qapp, tmp_path):
     assert dialog.save() is False
     assert "не записана" in dialog.status_text() or "не выбрано" in dialog.status_text() or dialog.status_text()
     assert not (tmp_path / "reviews.sqlite").exists() or NetworkLabelReviews(tmp_path / "reviews.sqlite").status_counts()["items"] == 0
+
+
+def test_many_endpoints_stay_inside_a_scroll_area_so_buttons_remain_visible(qapp, tmp_path):
+    from PySide6.QtWidgets import QScrollArea
+    many = {**EVENT, "snapshot": {"remote_endpoints": [{"id": f"x{i}"} for i in range(60)]}}
+    dialog = LabelingDialog(many, tmp_path / "reviews.sqlite")
+    areas = dialog.findChildren(QScrollArea)
+    assert areas, "the endpoint list must be inside a QScrollArea"
+    assert dialog.height() <= 900

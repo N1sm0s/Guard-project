@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
-                               QLineEdit, QPushButton, QVBoxLayout)
+                               QLineEdit, QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
 from .network_label_reviews import NetworkLabelReviews
 from .snapshot_labeling import label_snapshot
@@ -21,6 +21,7 @@ class LabelingDialog(QDialog):
     def __init__(self, event: dict, ledger_path: Path, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Разметка снимка с файлом-свидетельством")
+        self.resize(720, 640)
         self._event = event
         self._reviews = NetworkLabelReviews(Path(ledger_path))
         self._evidence: Path | None = None
@@ -29,7 +30,8 @@ class LabelingDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("Отметьте галочкой адреса, которые вредоносные. Неотмеченный адрес — безопасный. "
                                 "Снимок станет «угроза», если хотя бы один адрес вредоносный."))
-        form = QFormLayout()
+        endpoint_box = QWidget()
+        form = QFormLayout(endpoint_box)
         for flow in (event.get("snapshot", {}).get("remote_endpoints") or []):
             if not isinstance(flow, dict) or not flow.get("id"):
                 continue
@@ -37,7 +39,12 @@ class LabelingDialog(QDialog):
             check = QCheckBox("вредоносный")
             self._checks[fid] = check
             form.addRow(fid, check)
-        layout.addLayout(form)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(endpoint_box)
+        scroll.setMinimumHeight(160)
+        scroll.setMaximumHeight(380)
+        layout.addWidget(scroll)
 
         evidence_row = QHBoxLayout()
         self._evidence_label = QLabel("Файл-свидетельство не выбран")
