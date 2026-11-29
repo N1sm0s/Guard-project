@@ -110,6 +110,17 @@ def _active_etl_path(status_text: str) -> Path | None:
     return None
 
 
+def describe_pktmon_session(status_text: str) -> str:
+    """Operator-facing text for an active Pktmon session the app does not own. Never stops anything."""
+    path = _active_etl_path(status_text)
+    if path is None:
+        return "Есть активная Pktmon-сессия, файл журнала не распознан; она не остановлена."
+    if "fresh_host" in str(path).casefold():
+        return ("Идёт фоновый сбор (FreshHostCapture): " + str(path) +
+                ". Приложение его не останавливает; дождитесь окончания сбора.")
+    return "Активная Pktmon-сессия " + str(path) + " не принадлежит приложению; она не остановлена."
+
+
 def _is_owned_capture_path(etl_path: Path | str) -> bool:
     """Accept only this app's segment.etl directly under its temp directory."""
     try:
@@ -318,6 +329,7 @@ def capture_header_segment(duration_seconds: int = 10) -> dict:
     if status.returncode != 0:
         return {"status": "pktmon_status_error", "reason": "Не удалось проверить состояние Pktmon."}
     if not _is_not_running(status_text) and _recover_stale_owned_capture(status_text):
+        print("Pktmon: остановлена сессия прерванного запуска приложения (владелец не работает).", flush=True)
         try:
             status = _run(["status"])
             status_text = f"{status.stdout}\n{status.stderr}"
@@ -327,7 +339,7 @@ def capture_header_segment(duration_seconds: int = 10) -> dict:
             return {"status": "pktmon_status_error", "reason": "Не удалось повторно проверить Pktmon."}
     if not _is_not_running(status_text):
         return {"status": "pktmon_in_use",
-                "reason": "Есть активная Pktmon-сессия; её владелец не подтверждён, поэтому она не остановлена."}
+                "reason": describe_pktmon_session(status_text)}
 
     with tempfile.TemporaryDirectory(prefix="integrityguard-pktmon-") as temp:
         etl_path = Path(temp) / "segment.etl"
