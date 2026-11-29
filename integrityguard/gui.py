@@ -1892,6 +1892,18 @@ class MainWindow(QMainWindow):
         work_btns.addWidget(work_open)
         work_btns.addStretch(1)
         p.lay.addWidget(card(self.work_note, self.work_table, work_btns, title="Очередь разметки"))
+        # Пакетная работа: отмеченные галочками снимки открываются по одному; вывод и свидетельство — на каждый
+        self.work_limit = QComboBox()
+        self.work_limit.addItems(["10", "20", "50"])
+        work_each = QPushButton("Разметить отмеченные по очереди")
+        work_each.setToolTip("Открывает диалог по каждому отмеченному снимку. Вывод и свидетельство выбираете вы для каждого.")
+        work_each.clicked.connect(self._label_checked_one_by_one)
+        each_row = QHBoxLayout()
+        each_row.addWidget(QLabel("Сколько снимков открыть:"))
+        each_row.addWidget(self.work_limit)
+        each_row.addWidget(work_each)
+        each_row.addStretch(1)
+        p.lay.addWidget(card(each_row, title="Пакетная разметка по очереди"))
         p.lay.addStretch(1)
         # Автоматически запустить анализ после инициализации страницы
         self._check_busy = False
@@ -1988,11 +2000,42 @@ class MainWindow(QMainWindow):
         for row in rows:
             add_row(self.work_table, [row["event_id"], row["captured_at_utc"], str(row["endpoints"]),
                                       names.get(row["status"], row["status"]), row["agreement"]])
-            self.work_table.item(self.work_table.rowCount() - 1, 0).setData(Qt.UserRole, row["event_id"])
+            first = self.work_table.item(self.work_table.rowCount() - 1, 0)
+            first.setData(Qt.UserRole, row["event_id"])
+            first.setFlags(first.flags() | Qt.ItemIsUserCheckable)
+            first.setCheckState(Qt.Unchecked)
         self.work_table.setSortingEnabled(True)
         accepted = sum(1 for r in rows if r["status"] == "accepted")
         self.work_note.setText(f"Список: {files[-1].name}. Принято: {accepted} из {len(rows)}. "
                                f"Осталось разметить: {len(rows) - accepted}.")
+
+    def _label_checked_one_by_one(self):
+        """Opens the labeling dialog for each checked snapshot, one at a time. Nothing is labeled automatically:
+        the operator chooses the label and attaches evidence on every snapshot, or closes the dialog to stop."""
+        from .labeling_dialog import LabelingDialog
+        from .network_evidence import NetworkEventLog
+        limit = int(self.work_limit.currentText())
+        checked = []
+        for row in range(self.work_table.rowCount()):
+            item = self.work_table.item(row, 0)
+            if item is not None and item.checkState() == Qt.Checked:
+                checked.append(item.data(Qt.UserRole))
+        if not checked:
+            self.work_note.setText("Отметьте галочками снимки в таблице.")
+            return
+        batch = checked[:limit]
+        event_log = NetworkEventLog(DATA / "online" / "network_events.sqlite")
+        opened = 0
+        for event_id in batch:
+            event = event_log.get(event_id)
+            if event is None:
+                continue
+            opened += 1
+            if LabelingDialog(event, DATA / "online" / "network_label_reviews.sqlite", self).exec() != QDialog.Accepted:
+                break
+        self._load_labeling_queue()
+        self.work_note.setText(f"Отмечено: {len(checked)}, открыто по очереди: {opened} (лимит {limit}). "
+                               "Записанные голоса видны в таблице.")
 
     def _open_selected_for_labeling(self):
         """Opens the labeling dialog for the selected worklist row. The dialog is the only writer."""

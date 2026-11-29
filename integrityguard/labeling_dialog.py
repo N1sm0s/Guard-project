@@ -96,4 +96,5 @@ class LabelingDialog(QDialog):
         accepted = [fid for fid, decision in result.items() if decision.get("accepted")]
         self._status.setText(f"Голоса записаны: {len(result)}. Принято к обучению: {len(accepted)} из {len(result)}. "
                              "Для согласия нужен голос второго рецензента с тем же выводом.")
+        self.accept()
         return True
