@@ -1872,6 +1872,11 @@ class MainWindow(QMainWindow):
         dec_col = QVBoxLayout()
         dec_col.addLayout(dec_row)
         dec_col.addWidget(self.dec_status)
+        self.label_snapshot_btn = QPushButton("Разметить снимок (свидетельство)")
+        self.label_snapshot_btn.setEnabled(False)
+        self.label_snapshot_btn.setToolTip("Записывает метку в реестр разметки; блокировка трафика не выполняется.")
+        self.label_snapshot_btn.clicked.connect(self._open_snapshot_labeling)
+        dec_col.addWidget(self.label_snapshot_btn)
         p.lay.addWidget(card(dec_col, title="Решение оператора"))
         p.lay.addStretch(1)
         # Автоматически запустить анализ после инициализации страницы
@@ -1944,6 +1949,19 @@ class MainWindow(QMainWindow):
             actions_html += "<br><br>\u26a0\ufe0f <b>Рекомендуется ручная проверка</b> данного события."
         self.actions.setText(actions_html)
         self._last_ev = ev
+    def _open_snapshot_labeling(self):
+        """Opens the per-endpoint labeling dialog for the snapshot currently shown. Writes to the ledger only."""
+        from .labeling_dialog import LabelingDialog
+        from .network_evidence import NetworkEventLog
+        event_id = getattr(self, "_current_event_id", None)
+        if not event_id:
+            return
+        event = NetworkEventLog(DATA / "online" / "network_events.sqlite").get(event_id)
+        if event is None:
+            self.dec_status.setText("Снимок не найден в журнале событий.")
+            return
+        LabelingDialog(event, DATA / "online" / "network_label_reviews.sqlite", self).exec()
+
     def _record_operator_decision(self, key: str):
         """Writes the operator's choice to the audit chain. It does not block or change traffic."""
         import getpass
@@ -2010,6 +2028,7 @@ class MainWindow(QMainWindow):
         self._current_event_id = None
         for decision_button in self.dec_btns.values():
             decision_button.setEnabled(False)
+        self.label_snapshot_btn.setEnabled(False)
         self._check_inflight_event_id = event_id
         self._check_status_lbl.setText(f"\U0001f9e0 Анализируем событие {str(event_id)[:20]}\u2026")
 
@@ -2106,6 +2125,7 @@ class MainWindow(QMainWindow):
             self._current_event_id = event_id
             for btn in self.dec_btns.values():
                 btn.setEnabled(True)
+            self.label_snapshot_btn.setEnabled(True)
             self._check_progress_bar.setValue(100)
             verdict = ev.get("verdict", "REVIEW")
             rs = ev.get("risk_score", 0)
