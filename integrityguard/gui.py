@@ -4037,7 +4037,23 @@ def _component_ru(key: str) -> str:
             "model": "модель (веса в целом)", "root": "пакет", "data": "обучающие данные"}.get(kind, key)
 
 
+def _startup_log(message: str, started: float) -> None:
+    """Print startup timings only when IG_STARTUP_TIMING=1 (off by default)."""
+    if os.environ.get("IG_STARTUP_TIMING") == "1":
+        print(f"startup {time.perf_counter() - started:7.3f}s  {message}", flush=True)
+
+
+def _warm_network_classifier() -> None:
+    """Load the classifier checkpoint in the background so the first package check does not wait for torch."""
+    try:
+        from .network_classifier import load_checkpoint
+        load_checkpoint(NETWORK_CLASSIFIER_CHECKPOINT)
+    except Exception:  # noqa: BLE001 — warm-up is optional; a failed warm-up only means a slower first check
+        pass
+
+
 def main(start_minimized=False):
+    _started = time.perf_counter()
     DATA.mkdir(parents=True, exist_ok=True)
     if sys.platform == "win32":                       # отдельный значок на панели задач Windows
         try:
@@ -4061,12 +4077,17 @@ def main(start_minimized=False):
     app.setPalette(dark_palette())
     app.setStyleSheet(QSS)
     app.setFont(QFont("Segoe UI", 10))
+    _startup_log("qt app ready", _started)
     w = MainWindow()
+    _startup_log("main window built", _started)
     instance.bind(w)
     if start_minimized and getattr(w, "tray", None):   # запуск из автозагрузки Windows: сразу в трей
         w.hide()
     else:
         w.show()
+    _startup_log("window shown", _started)
+    import threading
+    threading.Thread(target=_warm_network_classifier, name="classifier-warmup", daemon=True).start()
     code = app.exec()
     # Capture work was stopped above. QThread and non-daemon threading workers cannot be
     # joined safely at interpreter exit, so end the process hard once cleanup is done.

@@ -7,6 +7,7 @@ missing, it abstains with REVIEW. It never changes Windows Firewall rules.
 """
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 
 _DECISIONS = ("ALLOW", "BLOCK")
@@ -127,7 +128,31 @@ def build_model(arch: str | None):
     return None
 
 
+_CHECKPOINT_CACHE: dict = {}
+_CHECKPOINT_LOCK = threading.Lock()
+
+
 def load_checkpoint(path: Path):
+    """Cached load: the model is read from disk once per file version (size and mtime), not on every check."""
+    path = Path(path)
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    version = (stat.st_mtime_ns, stat.st_size)
+    key = str(path)
+    with _CHECKPOINT_LOCK:
+        hit = _CHECKPOINT_CACHE.get(key)
+        if hit is not None and hit[0] == version:
+            return hit[1]
+    loaded = _load_checkpoint_uncached(path)
+    if loaded is not None:
+        with _CHECKPOINT_LOCK:
+            _CHECKPOINT_CACHE[key] = (version, loaded)
+    return loaded
+
+
+def _load_checkpoint_uncached(path: Path):
     """Returns a loaded, ready-to-use checkpoint dict (with a live torch model under
     "_model"), or None if no checkpoint exists yet, or if one exists but doesn't
     match this module's current FEATURE_VERSION (features changed since it was
