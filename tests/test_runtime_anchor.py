@@ -63,6 +63,9 @@ class RuntimeAnchorTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "runtime.sqlite"
+        key_patch = mock.patch.object(nre, "_anchor_key_path", return_value=Path(temp.name) / "anchor.key")
+        key_patch.start()
+        self.addCleanup(key_patch.stop)
         _add_round(self.path, 1)
         _add_round(self.path, 2)
 
@@ -116,6 +119,16 @@ class RuntimeAnchorTests(unittest.TestCase):
         self.assertEqual(len(calls), 2)  # incremental failed, then full verification ran
         self.assertEqual(result["sample_count"], 3)
         self.assertTrue(result["integrity_valid"])
+
+    def test_anchor_resigned_with_plain_hash_is_rejected(self):
+        runtime_summary(self.path)
+        anchor_file = nre._anchor_path(self.path)
+        data = json.loads(anchor_file.read_text(encoding="utf-8"))
+        data["state"]["inference"]["values"] = [0.0]
+        body = {k: v for k, v in data.items() if k != "anchor_sha256"}
+        data["anchor_sha256"] = nre._digest(body)  # an attacker who can write the data folder recomputes a plain hash
+        anchor_file.write_text(json.dumps(data, sort_keys=True), encoding="utf-8")
+        self.assertIsNone(nre._load_anchor(self.path))
 
 
 if __name__ == "__main__":

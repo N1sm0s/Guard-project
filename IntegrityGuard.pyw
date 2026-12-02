@@ -52,7 +52,8 @@ if __name__ == "__main__":
         sys.exit(run(sys.argv[2:]))
     if sys.stdout is None or sys.stderr is None:          # pythonw: вывод некуда писать — ведём журнал в файл
         DATA_ROOT.mkdir(parents=True, exist_ok=True)
-        from integrityguard.log_stream import TimestampedStream
+        from integrityguard.log_stream import TimestampedStream, rotate_log
+        rotate_log(DATA_ROOT / "app.log")
         sys.stdout = sys.stderr = TimestampedStream(open(DATA_ROOT / "app.log", "a", encoding="utf-8", buffering=1))
     # Запуск UI не должен ждать сеть/pip (раньше установка могла блокировать до 10 минут).
     # Необязательные функции сами проверяют наличие psutil; зависимости ставятся через install.bat.

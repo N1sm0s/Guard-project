@@ -6,6 +6,7 @@ evidence of detector accuracy, target-load coverage, or packet completeness.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import os
 import json
 import sqlite3
@@ -365,6 +366,31 @@ def _digest(obj) -> str:
     return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
+def _anchor_key_path() -> Path:
+    """Key lives outside the data folder, so someone who can only write the data folder cannot re-sign an anchor."""
+    base = Path(os.environ.get("LOCALAPPDATA") or Path.home())
+    return base / "IntegrityGuard" / "anchor.key"
+
+
+def _anchor_key() -> bytes:
+    path = _anchor_key_path()
+    try:
+        key = path.read_bytes()
+        if len(key) >= 32:
+            return key
+    except OSError:
+        pass
+    path.parent.mkdir(parents=True, exist_ok=True)
+    key = os.urandom(32)
+    path.write_bytes(key)
+    return key
+
+
+def _anchor_mac(body: dict) -> str:
+    message = json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hmac.new(_anchor_key(), message, hashlib.sha256).hexdigest()
+
+
 def _empty_state() -> dict:
     """Everything runtime_summary needs from already-verified rows. Stored in the anchor file."""
     return {
@@ -607,8 +633,8 @@ def _load_anchor(db_path: Path) -> dict | None:
     if not isinstance(data, dict) or data.get("version") != _ANCHOR_VERSION:
         return None
     body = {k: v for k, v in data.items() if k != "anchor_sha256"}
-    if _digest(body) != data.get("anchor_sha256"):
-        return None  # tampered or truncated anchor: fall back to a full verification
+    if not hmac.compare_digest(_anchor_mac(body), str(data.get("anchor_sha256", ""))):
+        return None  # tampered, re-signed without the key, or truncated: fall back to a full verification
     if data.get("db_path") != str(db_path.resolve()):
         return None
     return data
@@ -618,7 +644,7 @@ def _save_anchor(db_path: Path, state: dict, full_verified_utc: str, rows_at_ful
     body = {"version": _ANCHOR_VERSION, "db_path": str(db_path.resolve()),
             "full_verified_utc": full_verified_utc, "rows_at_full": rows_at_full,
             "state": {k: v for k, v in state.items() if not k.startswith("_")}}
-    body["anchor_sha256"] = _digest(body)
+    body["anchor_sha256"] = _anchor_mac(body)
     target = _anchor_path(db_path)
     temp = target.with_name(target.name + ".tmp")
     temp.write_text(json.dumps(body, sort_keys=True), encoding="utf-8")

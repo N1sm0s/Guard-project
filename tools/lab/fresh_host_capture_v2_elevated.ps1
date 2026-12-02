@@ -39,6 +39,7 @@ Log "start v2.1 (48 h, 10-minute segments, pkt-size 64, flags 0x010, file-size 2
 
 $failures = 0
 $foreignWaits = 0
+$pktmonMutex = New-Object System.Threading.Mutex($false, "Local\IntegrityGuardPktmon")
 # Resumable: the 48-hour budget is counted from the first start, stored on disk, so a reboot or a
 # new logon continues the same run instead of starting over. Time while the PC is off is not captured.
 $startFile = Join-Path $out "start-utc.txt"
@@ -80,12 +81,24 @@ while ($active -lt 48 * 3600) {
     }
     $foreignWaits = 0
 
+    # Shared lock with the app (integrityguard/pktmon_lock.py): whoever holds the mutex owns the Pktmon session.
+    $held = $false
+    try { $held = $pktmonMutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $held = $true }
+    if (-not $held) {
+        $foreignWaits++
+        if ($foreignWaits -gt 60) { Log "app kept the pktmon lock for 1 hour; ending"; break }
+        if ($foreignWaits % 10 -eq 1) { Log "app holds the pktmon lock; waiting" }
+        Start-Sleep -Seconds 60
+        continue
+    }
+
     $seg++
     $stamp = (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ")
     $etl = Join-Path $out ("seg-" + $stamp + ".etl")
     $pcap = Join-Path $out ("seg-" + $stamp + ".pcapng")
     $startOut = (& pktmon start --capture --comp nics --pkt-size 64 --flags 0x010 --file-size 256 --file-name $etl 2>&1 | Out-String).Trim()
     if ($LASTEXITCODE -ne 0) {
+        $pktmonMutex.ReleaseMutex()
         $failures++
         Log ("segment " + $seg + ": pktmon start failed (exit " + $LASTEXITCODE + ", failure " + $failures + "): " + $startOut)
         Remove-Item $etl -ErrorAction SilentlyContinue
@@ -98,9 +111,12 @@ while ($active -lt 48 * 3600) {
     Start-Sleep -Seconds 600
     pktmon stop 2>&1 | Out-Null
     pktmon etl2pcap $etl --out $pcap 2>&1 | Out-Null
+    $pktmonMutex.ReleaseMutex()
     # Real elapsed time of a segment that did start counts toward the budget, whatever its outcome.
     $active += ((Get-Date) - $t0).TotalSeconds
     [math]::Round($active, 1).ToString($inv) | Out-File -FilePath $activeFile -Encoding ascii
+    # Refresh the metrics page after every segment; a failure here must never stop the capture.
+    try { & $py (Join-Path $root "tools\maintenance\build_metrics_dashboard.py") 2>&1 | Out-Null } catch { Log ("dashboard refresh failed: " + $_) }
 
     if ((Test-Path $pcap) -and ((Get-Item $pcap).Length -gt 24)) {
         $failures = 0

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import io
 import re
+import tempfile
+from pathlib import Path
 import unittest
 
 from integrityguard.log_stream import TimestampedStream
@@ -33,3 +35,36 @@ class TimestampedStreamTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RotateLogTests(unittest.TestCase):
+    def test_large_log_is_rotated_and_old_generations_shift(self):
+        from integrityguard.log_stream import rotate_log
+        with tempfile.TemporaryDirectory() as temp:
+            log = Path(temp) / "app.log"
+            log.write_bytes(b"x" * 100)
+            (Path(temp) / "app.log.1").write_bytes(b"older")
+            rotate_log(log, max_bytes=50, keep=3)
+            self.assertFalse(log.exists())
+            self.assertEqual((Path(temp) / "app.log.1").read_bytes(), b"x" * 100)
+            self.assertEqual((Path(temp) / "app.log.2").read_bytes(), b"older")
+
+    def test_small_log_is_left_alone(self):
+        from integrityguard.log_stream import rotate_log
+        with tempfile.TemporaryDirectory() as temp:
+            log = Path(temp) / "app.log"
+            log.write_bytes(b"short")
+            rotate_log(log, max_bytes=50, keep=3)
+            self.assertEqual(log.read_bytes(), b"short")
+            self.assertFalse((Path(temp) / "app.log.1").exists())
+
+    def test_oldest_generation_is_dropped_beyond_keep(self):
+        from integrityguard.log_stream import rotate_log
+        with tempfile.TemporaryDirectory() as temp:
+            log = Path(temp) / "app.log"
+            log.write_bytes(b"x" * 100)
+            (Path(temp) / "app.log.1").write_bytes(b"one")
+            (Path(temp) / "app.log.2").write_bytes(b"two")
+            rotate_log(log, max_bytes=50, keep=2)
+            self.assertEqual((Path(temp) / "app.log.2").read_bytes(), b"one")
+            self.assertFalse((Path(temp) / "app.log.3").exists())

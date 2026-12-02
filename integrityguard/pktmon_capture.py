@@ -23,6 +23,8 @@ from .paths import DATA_ROOT
 _CAPTURE_SECONDS_MAX = 30
 _ETL_LIMIT_MB = 64
 _LEGACY_CAPTURE_IDLE_SECONDS = 30 * 60
+from .pktmon_lock import PktmonLock
+
 _OWNER_FILE = "owner.json"
 
 # Set on application exit. A capture in progress wakes early, stops its own
@@ -312,6 +314,18 @@ def _keep_segment(pcapng_path: Path, sha256: str) -> Path:
 
 
 def capture_header_segment(duration_seconds: int = 10) -> dict:
+    """One Pktmon segment, serialized with the lab script through the shared named mutex."""
+    lock = PktmonLock()
+    if not lock.acquire(0):
+        return {"status": "pktmon_in_use",
+                "reason": "Другой процесс держит блокировку Pktmon (приложение или лабораторный скрипт)."}
+    try:
+        return _capture_header_segment_unlocked(duration_seconds)
+    finally:
+        lock.release()
+
+
+def _capture_header_segment_unlocked(duration_seconds: int = 10) -> dict:
     """Capture one bounded segment. Never stops a Pktmon session it did not start."""
     if capture_stop_requested():
         return {"status": "cancelled", "reason": "Приложение завершается; захват не запущен."}
