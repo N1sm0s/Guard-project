@@ -1,0 +1,35 @@
+{
+  "registration_id": "cicids2017-split-v2-20261203",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-03",
+  "supersedes_for_validation": "docs/nn-registrations/cicids2017-split-20261203.json (split v1)",
+  "reason": "Split v1 trained on brute-force attacks only and validated on DoS attacks; the v1 validation result (recall 0.1-1.4%) reflects the split. Recorded as a failed validation of split v1; criteria unchanged.",
+  "test_split_unchanged": {
+    "test": "Friday-WorkingHours (Morning, PortScan, DDoS), cleaned",
+    "loaded_in_this_registration": false
+  },
+  "train": {
+    "files": ["Monday-WorkingHours.pcap_ISCX.csv", "Tuesday-WorkingHours.pcap_ISCX.csv", "Wednesday-workingHours.pcap_ISCX.csv rows 0% to 50%"],
+    "attack_types": ["FTP-Patator", "SSH-Patator", "DoS Hulk", "DoS GoldenEye", "DoS slowloris", "DoS Slowhttptest", "Heartbleed (first half of Wednesday)"]
+  },
+  "validation": {
+    "file": "Wednesday-workingHours.pcap_ISCX.csv rows 50% to 100%",
+    "use": "development only; not a test result"
+  },
+  "row_order_assumption": "The CSV has no timestamp column. Row order is assumed chronological; supported by the label pattern (attack share 60.5% in the first half, 3.0% in the second half of Wednesday). Not verified against time.",
+  "feature_profile": {
+    "name": "cicids2017_minus_label_and_dst_port_v2",
+    "rule": "all columns except Label and Destination Port (77 features)",
+    "note": "v1 registration text listed Flow ID, IPs, ports and Timestamp; those columns do not exist in this CSV version, so the executed v1 profile was 77 features (Destination Port and Label excluded)."
+  },
+  "script": {
+    "path": "tools/cicids2017_baselines_v2.py",
+    "sha256": "ef48ed825152c51e9677484071ae1046cdddf9d35dfe37e3fc463c41aff67cbd",
+    "imports": "tools/cicids2017_baselines.py (sha256 aefbe2fb40a29157bf3cfa5203e31808f94d7a734d2147b76a477a5d0239d9f4, models, wilson, threshold rule)"
+  },
+  "models": ["logistic_regression", "gradient_boosting"],
+  "seed": 1907,
+  "threshold_rule": "99.75th percentile of TRAINING benign scores (train-only)",
+  "criteria_for_reporting": "recall and FPR with Wilson 95% intervals; same gate v2 numbers as before, applied to validation only",
+  "decision_rule": "Validation v2 may be used to choose between baselines. The Friday test is run only after a separate registration."
+}
