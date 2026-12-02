@@ -1,0 +1,24 @@
+{
+  "registration_id": "cicids2017-baselines-validation-20261203",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-03",
+  "parent_split": "docs/nn-registrations/cicids2017-split-20261203.json",
+  "stage": "validation",
+  "script": {
+    "path": "tools/cicids2017_baselines.py",
+    "sha256": "aefbe2fb40a29157bf3cfa5203e31808f94d7a734d2147b76a477a5d0239d9f4"
+  },
+  "feature_profile": {
+    "name": "cicids2017_all_minus_identifiers_v1",
+    "rule": "all 79 CSV columns minus Flow ID, Source IP, Destination IP, Source Port, Destination Port, Timestamp, Label",
+    "why": "ports and IPs are endpoint identifiers; the same exclusion was used for CTU-13 (no_endpoint_port_v10)"
+  },
+  "models": ["logistic_regression (standardised, class_weight balanced)", "gradient_boosting (HistGradientBoosting, class_weight balanced)"],
+  "seed": 1907,
+  "threshold_rule": "99.75th percentile of TRAINING benign scores (train-only)",
+  "train": "Monday-WorkingHours + Tuesday-WorkingHours (cleaned)",
+  "evaluate": "Wednesday-workingHours (cleaned), development only",
+  "test_loaded": false,
+  "criteria_for_reporting": "recall and FPR with Wilson 95% intervals, as in the release gate v2; reported on validation only, not as a test result",
+  "decision_rule": "Validation numbers may be used to choose between the two baselines and to fix the NN setup. No test (Friday) run until the user decides to run it."
+}
