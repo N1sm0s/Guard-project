@@ -67,3 +67,36 @@ class DashboardHtmlTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GateStatusPanelTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.db = self.root / "runtime.sqlite"
+        _add_sample(self.db, 1, 3.0)
+
+    def _write_gate(self, stages):
+        import json
+        path = self.root / "gate.json"
+        path.write_text(json.dumps({"version": 2, "stages": stages}, ensure_ascii=False), encoding="utf-8")
+        return path
+
+    def test_panel_lists_thresholds_and_stage_statuses(self):
+        gate = self._write_gate([
+            {"id": 1, "title": "Происхождение данных", "status": "passed"},
+            {"id": 5, "title": "Независимый тест", "status": "failed"},
+            {"id": 6, "title": "Тест на целевой сети", "status": "open"},
+        ])
+        html = build_dashboard_html(self.db, gate_path=gate)
+        self.assertIn("Допуск (release gate v2)", html)
+        self.assertIn("recall ≥ 60%", html)
+        self.assertIn("FPR ≤ 1%", html)
+        self.assertIn("Независимый тест", html)
+        self.assertIn("не пройдено", html)
+        self.assertIn("Блокировка выключена", html)
+
+    def test_missing_gate_file_says_status_not_set(self):
+        html = build_dashboard_html(self.db, gate_path=self.root / "absent.json")
+        self.assertIn("Статус допуска не задан", html)

@@ -7,12 +7,16 @@ SVG. No external scripts, styles or network calls.
 from __future__ import annotations
 
 import html
+import json
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
 from integrityguard.network_runtime_evidence import runtime_summary
+
+GATE_PATH = Path(__file__).resolve().parents[1] / "docs" / "release-gate-status.json"
+_STATUS_LABELS = {"passed": ("пройдено", "ok"), "failed": ("не пройдено", "bad"), "open": ("открыто", "")}
 
 _SERIES_LIMIT = 500
 _CHART_W, _CHART_H, _PAD = 800, 220, 36
@@ -111,15 +115,38 @@ def _status_rows(counts: dict) -> str:
     return "".join(rows)
 
 
-def build_dashboard_html(db_path: str | Path, title: str = "IntegrityGuard: метрики runtime-оценки") -> str:
+def _gate_section(gate_path: Path) -> str:
+    thresholds = ('<p class="note">Пороги версии 2 (для регистраций с 02.12.2026): '
+                  'нижняя граница recall ≥ 60%, верхняя граница FPR ≤ 1%. '
+                  'Блокировка выключена; допуск на этом не включает её.</p>')
+    try:
+        data = json.loads(Path(gate_path).read_text(encoding="utf-8"))
+        stages = data["stages"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return f'<h2>Допуск (release gate v2)</h2>{thresholds}<p class="note">Статус допуска не задан.</p>'
+    rows = []
+    for stage in stages:
+        label, cls = _STATUS_LABELS.get(stage.get("status"), ("неизвестно", ""))
+        rows.append(f'<tr><td>{html.escape(str(stage.get("id", "")))}</td>'
+                    f'<td>{html.escape(str(stage.get("title", "")))}</td>'
+                    f'<td class="{cls}">{label}</td></tr>')
+    passed = sum(1 for stage in stages if stage.get("status") == "passed")
+    return (f'<h2>Допуск (release gate v2)</h2>{thresholds}'
+            f'<p>Пройдено этапов: {passed} из {len(stages)}</p>'
+            f'<div class="card"><table>{"".join(rows)}</table></div>')
+
+
+def build_dashboard_html(db_path: str | Path, title: str = "IntegrityGuard: метрики runtime-оценки",
+                         gate_path: str | Path = GATE_PATH) -> str:
     db_path = Path(db_path)
     summary = runtime_summary(db_path)
     now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     esc_title = html.escape(title)
+    gate = _gate_section(Path(gate_path))
 
     if summary.get("sample_count", 0) == 0:
         body = ('<p class="note">Нет данных: в базе нет выборок инференса. '
-                'Панель заполнится после первой записи.</p>')
+                'Панель заполнится после первой записи.</p>' + gate)
         return _page(esc_title, body, now)
 
     integrity_ok = summary.get("integrity_valid") is True
@@ -139,6 +166,7 @@ def build_dashboard_html(db_path: str | Path, title: str = "IntegrityGuard: ме
         'а не контролируемая проверка под нагрузкой.</p>'
         f'<p>Целостность цепочки: {integrity}</p>'
         f'<div class="grid">{"".join(kpis)}</div>'
+        f'{gate}'
         '<h2>Задержка инференса (последние выборки)</h2>'
         f'<div class="card">{_latency_svg(load_latency_series(db_path))}</div>'
         '<h2>Статусы захвата</h2>'

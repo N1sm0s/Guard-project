@@ -1,0 +1,56 @@
+{
+ "version": 2,
+ "updated": "2026-12-02",
+ "stages": [
+  {
+   "id": 1,
+   "title": "Происхождение данных, checkpoint и manifest",
+   "status": "passed"
+  },
+  {
+   "id": 2,
+   "title": "Обученный checkpoint на реальных потоках с опубликованными метками",
+   "status": "passed"
+  },
+  {
+   "id": 3,
+   "title": "Разделение train, validation и test по целым захватам",
+   "status": "passed"
+  },
+  {
+   "id": 4,
+   "title": "Per-flow inference подключён к Pktmon-сенсору",
+   "status": "passed"
+  },
+  {
+   "id": 5,
+   "title": "Независимый source-test: recall и FPR по версии 2",
+   "status": "failed"
+  },
+  {
+   "id": 6,
+   "title": "Оценка на целевой сети с первичными метками",
+   "status": "open"
+  },
+  {
+   "id": 7,
+   "title": "Размер целевого теста: не менее 100 атак и достаточно нормальных потоков",
+   "status": "open"
+  },
+  {
+   "id": 8,
+   "title": "Потери сенсора измерены, знаменатель подтверждён",
+   "status": "open"
+  },
+  {
+   "id": 9,
+   "title": "Задержка на целевой нагрузке P95 ≤ 100 мс",
+   "status": "open"
+  },
+  {
+   "id": 10,
+   "title": "Аудит вердикта, безопасная обработка, откат",
+   "status": "open"
+  }
+ ]
+}

@@ -24,6 +24,7 @@ _CAPTURE_SECONDS_MAX = 30
 _ETL_LIMIT_MB = 64
 _LEGACY_CAPTURE_IDLE_SECONDS = 30 * 60
 from .pktmon_lock import PktmonLock
+from .nic_counters import DEFAULT_NIC_COMPONENT, component_packets, load_counters, nic_delta, sensor_loss
 
 _OWNER_FILE = "owner.json"
 
@@ -313,6 +314,16 @@ def _keep_segment(pcapng_path: Path, sha256: str) -> Path:
     return target
 
 
+def _nic_snapshot():
+    """Parsed `pktmon counters --json` for the NIC delta; None when unavailable (never fails the capture)."""
+    try:
+        result = _run(["counters", "--json"], timeout=15)
+        text = (result.stdout or "").strip()
+        return json.loads(text) if result.returncode == 0 and text else None
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
 def capture_header_segment(duration_seconds: int = 10) -> dict:
     """One Pktmon segment, serialized with the lab script through the shared named mutex."""
     lock = PktmonLock()
@@ -362,6 +373,8 @@ def _capture_header_segment_unlocked(duration_seconds: int = 10) -> dict:
         stop_result = None
         capture_end_timestamp = None
         counter_snapshot = None
+        counters_before = None
+        counters_after = None
         try:
             try:
                 import psutil
@@ -375,6 +388,7 @@ def _capture_header_segment_unlocked(duration_seconds: int = 10) -> dict:
             # Traffic between lab VMs was seen in one direction only with the lab port alone;
             # with lab components present the capture uses all components (verified 23.11.2026).
             comp = "all" if _current_lab_component_args() else "nics"
+            counters_before = _nic_snapshot()
             start = _run(["start", "--capture", "--comp", comp, "--pkt-size", "64",
                           "--flags", "0x012", "--file-name", str(etl_path),
                           "--file-size", str(_ETL_LIMIT_MB), "--log-mode", "circular"])
@@ -387,6 +401,7 @@ def _capture_header_segment_unlocked(duration_seconds: int = 10) -> dict:
                 counters = _run(["counters", "--json"], timeout=15)
                 counter_text = (counters.stdout or "").strip()
                 parsed_counters = json.loads(counter_text) if counter_text else None
+                counters_after = parsed_counters
                 if counters.returncode == 0 and isinstance(parsed_counters, (dict, list)):
                     counter_snapshot = {
                         "sha256": hashlib.sha256(counter_text.encode("utf-8")).hexdigest(),
@@ -442,6 +457,11 @@ def _capture_header_segment_unlocked(duration_seconds: int = 10) -> dict:
         if counter_snapshot is not None:
             result["pktmon_counter_snapshot_sha256"] = counter_snapshot["sha256"]
             result["pktmon_counter_snapshot_items"] = counter_snapshot["items"]
+        delta = nic_delta(counters_before, counters_after, DEFAULT_NIC_COMPONENT)
+        result["nic_counter_delta"] = delta
+        nic_packets = delta["packets"] if delta and delta.get("valid") else None
+        written = int((result.get("counts") or {}).get("packets", 0))
+        result["sensor_loss"] = sensor_loss(nic_packets, written)
         if result.get("status") == "ok":
             result["status"] = "parsed_best_effort"
         return result
