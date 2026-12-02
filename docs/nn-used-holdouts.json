@@ -1,0 +1,78 @@
+{
+ "version": 1,
+ "updated": "2026-12-03",
+ "holdouts": {
+  "sme11-win7ad1": {
+   "source": "CTU-SME-11 Windows7AD-1",
+   "use": "one-pass independent test of network_flow_v3_candidate",
+   "registration": "outputs/network-eval/registrations/network-flow-v3-ctu-sme11-win7ad1-registration.json",
+   "reason": "evaluated; failed (recall 48.1%, FPR 3.5%)"
+  },
+  "ctu-46-47": {
+   "source": "CTU-13 captures 46 and 47",
+   "use": "test captures for network_flow_v3_candidate",
+   "registration": "outputs/network-eval/registrations/network-flow-v3-ctu-mcfp-61-1-registration.json",
+   "reason": "evaluated; failed (capture 46 recall 16.9%, capture 47 recall 94.9% but FPR above limit)"
+  },
+  "ctu-13-dev-49-53": {
+   "source": "CTU-13 captures 49-53",
+   "use": "development and model selection (v9/v10 dev runs)",
+   "registration": "outputs/network-eval/registrations/ctu-v10-add49-train-dev51-53-registration-20261120.json",
+   "reason": "used for threshold and checkpoint selection; not independent"
+  },
+  "ctu-normal-12": {
+   "source": "CTU-Normal-12",
+   "use": "benign-only training and diagnostics",
+   "registration": "outputs/network-eval/registrations/ctu-v10-no-udp-add46-47-train-dev025-registration-20261120.json",
+   "reason": "used for training and LOCO"
+  },
+  "cesnet-cc25": {
+   "source": "CESNET-CC25",
+   "use": "one-pass cross-capture evaluation of v10 best",
+   "registration": "outputs/network-eval/registrations/cesnet-cc25-v10-best-crosscap-dev025-registration-20261120.json",
+   "reason": "one-pass evaluation completed"
+  },
+  "iot23-35-1": {
+   "source": "IoT-23 capture 35-1",
+   "use": "validation for threshold of v9 MLP candidate",
+   "registration": "outputs/network-eval/iot23-unified",
+   "reason": "used for threshold selection"
+  },
+  "iot23-43-1": {
+   "source": "IoT-23 capture 43-1",
+   "use": "one-pass independent test",
+   "registration": "outputs/network-eval/iot23-unified",
+   "reason": "evaluated; failed (FPR 99.99%)"
+  },
+  "iot23-52-1": {
+   "source": "IoT-23 capture 52-1",
+   "use": "one-pass independent test",
+   "registration": "outputs/network-eval/iot23-unified",
+   "reason": "evaluated; failed (recall 0.0004%, too few benign)"
+  },
+  "iot23-60-1": {
+   "source": "IoT-23 capture 60-1",
+   "use": "one-pass independent test",
+   "registration": "outputs/network-eval/iot23-unified",
+   "reason": "evaluated; failed (FPR 81.2%)"
+  },
+  "cic-ids2017-thursday": {
+   "source": "CIC-IDS2017 Thursday",
+   "use": "independent source-test for v9",
+   "registration": "docs/network-model-release-gate.md",
+   "reason": "evaluated; used"
+  },
+  "apex-ids2026": {
+   "source": "APEX-IDS2026",
+   "use": "one-pass external diagnostic",
+   "registration": "docs/network-model-release-gate.md",
+   "reason": "one-pass diagnostic completed"
+  },
+  "litnet-2020": {
+   "source": "LITNET-2020",
+   "use": "one-pass diagnostic",
+   "registration": "docs/network-model-release-gate.md",
+   "reason": "source spent"
+  }
+ }
+}
