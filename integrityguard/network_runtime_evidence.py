@@ -638,10 +638,21 @@ def _total_rows(db_path: Path) -> int:
 def runtime_summary(path: str | Path) -> dict:
     """Summarize measured calls; never mark the target-load gate as passed.
 
-    Incremental: rows up to the saved anchor are trusted from the anchor file, which is itself
-    hash-protected. A full re-verification runs when there is no valid anchor, every
-    _FULL_RECHECK_SECONDS, or after _FULL_RECHECK_ROWS new rows. A failed incremental result is
-    always re-checked by a full verification before it is reported.
+    Incremental verification (the normal path):
+    - The anchor file stores the verified state up to the last full run. Its body is
+      SHA-256 protected, so an edited or truncated anchor is rejected and a full run follows.
+    - Rows at or below the anchor are trusted from the anchor and are not re-read. Only rows
+      added after it are checked. This trust is the known limitation: a change made directly to
+      an already-anchored row is not seen by the incremental path.
+    - That limitation is bounded by the periodic full re-verification, which runs when the anchor
+      is older than _FULL_RECHECK_SECONDS (24 h) or more than _FULL_RECHECK_ROWS (50 000) rows were
+      added since. The full run re-reads every row, so it detects such tampering and reports
+      integrity_valid False.
+
+    Fallbacks to a full verification:
+    - no valid anchor, or the anchor is older than the periodic limit;
+    - the incremental pass fails: a DB error or a malformed anchor state is caught, and a
+      reported failure is never accepted from the anchor without a full re-check.
     """
     db_path = Path(path)
     if not db_path.is_file():
@@ -663,12 +674,20 @@ def runtime_summary(path: str | Path) -> dict:
         state = json.loads(json.dumps(anchor["state"]))
         full_verified_utc = anchor["full_verified_utc"]
         rows_at_full = int(anchor["rows_at_full"])
-        result = _incremental_result(db_path, state)
+        try:
+            result = _incremental_result(db_path, state)
+        except (sqlite3.Error, KeyError, TypeError, ValueError, OSError):
+            # Transient DB errors or a malformed anchor state must not surface as a failed check:
+            # fall through to the full verification below, which decides the answer.
+            result = None
         if result is not None and result.get("integrity_valid") is True:
             if _flags_ok(state):
-                _save_anchor(db_path, state, full_verified_utc, rows_at_full)
+                try:
+                    _save_anchor(db_path, state, full_verified_utc, rows_at_full)
+                except OSError:
+                    pass  # next call simply re-verifies from the previous anchor
             return result
-        # Incremental disagreed with the anchor: confirm with a full verification below.
+        # Incremental disagreed with the anchor or failed: confirm with a full verification below.
     return _full_result(db_path, now)
 
 

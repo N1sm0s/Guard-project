@@ -13,6 +13,7 @@ import tempfile
 import unittest
 from contextlib import closing
 from pathlib import Path
+from unittest import mock
 
 from integrityguard import network_runtime_evidence as nre
 from integrityguard.network_runtime_evidence import (
@@ -96,6 +97,24 @@ class RuntimeAnchorTests(unittest.TestCase):
         self.assertIsNone(nre._load_anchor(self.path))
         result = runtime_summary(self.path)
         self.assertEqual(result["sample_count"], 2)
+        self.assertTrue(result["integrity_valid"])
+
+    def test_incremental_error_falls_back_to_full_verification(self):
+        runtime_summary(self.path)
+        _add_round(self.path, 3)
+        real_scan_all = nre._scan_all
+        calls = []
+
+        def fail_first_scan(db_path, state):
+            calls.append(1)
+            if len(calls) == 1:  # the incremental pass hits a transient error (e.g. database locked)
+                raise sqlite3.OperationalError("database is locked")
+            return real_scan_all(db_path, state)
+
+        with mock.patch.object(nre, "_scan_all", side_effect=fail_first_scan):
+            result = runtime_summary(self.path)
+        self.assertEqual(len(calls), 2)  # incremental failed, then full verification ran
+        self.assertEqual(result["sample_count"], 3)
         self.assertTrue(result["integrity_valid"])
 
 
