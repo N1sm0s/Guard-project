@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $recordPath = 'F:\New\integrityguard\data\online\pktmon_recovery.json'
 $logPath = 'F:\New\integrityguard\data\online\pktmon_recovery.log'
 Start-Transcript -LiteralPath $logPath -Force | Out-Null

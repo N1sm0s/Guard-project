@@ -28,7 +28,7 @@ def main() -> int:
                                   out_dir=OUT, metadata={"group": "fresh-host"}, feature_version=13)
     except IngestError as error:
         print(json.dumps({"ok": False, "source_id": source_id, "reason": str(error)[:200]}), flush=True)
-        return 0
+        return 1
     pcap.unlink()
     print(json.dumps({"ok": True, "source_id": source_id, "unlabeled": manifest["counts"]["unlabeled"],
                       "attack": manifest["counts"]["attack"], "benign": manifest["counts"]["benign"]}), flush=True)

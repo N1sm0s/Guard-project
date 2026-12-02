@@ -13,6 +13,34 @@ from integrityguard.network_runtime_evidence import (
 )
 
 
+class RuntimeEvidenceConcurrencyTests(unittest.TestCase):
+    def test_segment_write_is_not_blocked_by_an_open_reader(self):
+        import sqlite3
+        import time
+
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        path = Path(temp.name) / "runtime.sqlite"
+        capture = {"status": "parsed_best_effort",
+                   "counts": {"packets": 12, "parsed": 12, "non_ip_frames": 0,
+                              "unsupported_or_truncated": 0},
+                   "capture_interval_seconds": 30, "capture_sha256": "c" * 64,
+                   "complete_flow_count": 0}
+        record_packet_capture_segment(path, observed_at_utc="2026-11-18T10:00:00Z", capture=capture)
+
+        # A verifier (runtime_summary) reads the whole chain; while it runs, a writer must not fail.
+        reader = sqlite3.connect(path, isolation_level=None)
+        self.addCleanup(reader.close)
+        reader.execute("BEGIN")
+        reader.execute("SELECT COUNT(*) FROM packet_capture_segments").fetchall()
+        started = time.monotonic()
+        try:
+            record_packet_capture_segment(path, observed_at_utc="2026-11-18T10:01:00Z", capture=capture)
+        finally:
+            reader.execute("COMMIT")
+        self.assertLess(time.monotonic() - started, 5.0)
+
+
 class RuntimeEvidenceLinkTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

@@ -1,4 +1,4 @@
-Set-Location "F:\New\integrityguard"
+﻿Set-Location "F:\New\integrityguard"
 $python = ".venv\Scripts\python.exe"
 $dataRoot = "C:\Users\pavel\AppData\Local\IntegrityGuard\data\_network_label_smoketest"
 Remove-Item -Recurse -Force $dataRoot -ErrorAction SilentlyContinue

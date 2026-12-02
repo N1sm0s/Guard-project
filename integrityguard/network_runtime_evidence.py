@@ -6,9 +6,11 @@ evidence of detector accuracy, target-load coverage, or packet completeness.
 from __future__ import annotations
 
 import hashlib
+import os
 import json
 import sqlite3
 from contextlib import closing
+from datetime import datetime, timezone
 from pathlib import Path
 
 _ZERO_HASH = "0" * 64
@@ -56,6 +58,7 @@ def record_packet_capture_segment(path: str | Path, *, observed_at_utc: str,
     db_path = Path(path)
     db_path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(db_path, timeout=30, isolation_level=None)) as db:
+        db.execute("PRAGMA journal_mode=WAL")  # readers (verification) must not block the writer's commit
         db.execute("PRAGMA synchronous=FULL")
         db.executescript("""
             CREATE TABLE IF NOT EXISTS packet_capture_segments (
@@ -108,6 +111,7 @@ def record_captured_flows(path: str | Path, *, segment_hash: str,
     db_path.parent.mkdir(parents=True, exist_ok=True)
     written = 0
     with closing(sqlite3.connect(db_path, timeout=30, isolation_level=None)) as db:
+        db.execute("PRAGMA journal_mode=WAL")  # readers (verification) must not block the writer's commit
         db.execute("PRAGMA synchronous=FULL")
         db.executescript("""
             CREATE TABLE IF NOT EXISTS captured_flows (
@@ -201,8 +205,8 @@ def recent_captured_flows(path: str | Path, *, limit: int = 200,
         return {"status": "empty", "flows": []}
     flows = []
     try:
-        with closing(sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True,
-                                     timeout=10)) as db:
+        with closing(sqlite3.connect(db_path, timeout=10)) as db:
+            db.execute("PRAGMA query_only=ON")
             rows = db.execute("""
                 SELECT f.flow_json, f.label_status, s.payload_json
                 FROM captured_flows AS f
@@ -272,6 +276,7 @@ def record_flow_inference(path: str | Path, *, observed_at_utc: str,
     db_path = Path(path)
     db_path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(db_path, timeout=30, isolation_level=None)) as db:
+        db.execute("PRAGMA journal_mode=WAL")  # readers (verification) must not block the writer's commit
         db.execute("PRAGMA synchronous=FULL")
         db.executescript("""
             CREATE TABLE IF NOT EXISTS flow_inference_samples (
@@ -350,50 +355,51 @@ def record_flow_inference(path: str | Path, *, observed_at_utc: str,
         db.commit()
 
 
-def runtime_summary(path: str | Path) -> dict:
-    """Summarize measured calls; never mark the target-load gate as passed."""
-    db_path = Path(path)
-    if not db_path.is_file():
-        return {"sample_count": 0, "p95_inference_ms": None,
-                "target_load_tested": False, "drop_counters_observed": False,
-                "integrity_valid": True}
-    try:
-        with closing(sqlite3.connect(db_path, timeout=10)) as db:
-            columns = {row[1] for row in db.execute("PRAGMA table_info(flow_inference_samples)")}
-            base_query = (
-                "SELECT observed_at_utc,inference_ms,flows_scored,packets_seen,capture_status,"
-                "drop_counters_available,previous_hash,record_hash"
-            )
-            provenance_columns = {"candidate_sha256", "feature_version",
-                                  "dataset_manifest_sha256", "threshold"}
-            has_capture_link = "capture_segment_hash" in columns
-            if provenance_columns.issubset(columns):
-                link_select = ",capture_segment_hash" if has_capture_link else ",NULL"
-                rows = db.execute(base_query + ",candidate_sha256,feature_version,"
-                                  "dataset_manifest_sha256,threshold" + link_select
-                                  + " FROM flow_inference_samples "
-                                  "ORDER BY seq").fetchall()
-            else:
-                rows = [tuple(row) + (None, None, None, None) for row in db.execute(
-                    base_query + " FROM flow_inference_samples ORDER BY seq").fetchall()]
-                rows = [tuple(row) + (None,) for row in rows]
-    except sqlite3.Error:
-        return {"sample_count": 0, "p95_inference_ms": None,
-                "target_load_tested": False, "drop_counters_observed": False,
-                "integrity_valid": False, "status": "unreadable"}
-    previous = _ZERO_HASH
-    values = []
-    drop_observed = False
-    provenance_samples = 0
-    candidate_provenance_by_sha256: dict[str, int] = {}
-    inference_records = []
-    for (observed_at, inference_ms, flows_scored, packets_seen, capture_status, drops,
+_ANCHOR_VERSION = 1
+_FULL_RECHECK_SECONDS = 24 * 3600
+_FULL_RECHECK_ROWS = 50_000
+_SEGMENT_OK = ("ok", "parsed_best_effort")
+
+
+def _digest(obj) -> str:
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def _empty_state() -> dict:
+    """Everything runtime_summary needs from already-verified rows. Stored in the anchor file."""
+    return {
+        "inference": {"seq": 0, "head": _ZERO_HASH, "values": [], "drop_observed": False,
+                      "provenance_samples": 0, "provenance_by_sha256": {}, "records": []},
+        "capture": {"seq": 0, "head": _ZERO_HASH, "count": 0, "status_counts": {},
+                    "payload_by_hash": {}},
+        "flows": {"seq": 0, "head": _ZERO_HASH, "count": 0, "complete": 0, "incomplete": 0,
+                  "complete_by_segment": {}},
+    }
+
+
+def _inference_failure(status: str) -> dict:
+    return {"sample_count": 0, "p95_inference_ms": None,
+            "target_load_tested": False, "drop_counters_observed": False,
+            "integrity_valid": False, "status": status}
+
+
+def _scan_inference(inf: dict, db, columns: set[str]) -> str | None:
+    """Verify and absorb inference rows after the anchor. Returns a failure status or None."""
+    base = ("SELECT seq,observed_at_utc,inference_ms,flows_scored,packets_seen,capture_status,"
+            "drop_counters_available,previous_hash,record_hash")
+    provenance_columns = {"candidate_sha256", "feature_version", "dataset_manifest_sha256", "threshold"}
+    if provenance_columns.issubset(columns):
+        link = ",capture_segment_hash" if "capture_segment_hash" in columns else ",NULL"
+        sql = (base + ",candidate_sha256,feature_version,dataset_manifest_sha256,threshold" + link
+               + " FROM flow_inference_samples WHERE seq > ? ORDER BY seq")
+    else:
+        sql = base + ",NULL,NULL,NULL,NULL,NULL FROM flow_inference_samples WHERE seq > ? ORDER BY seq"
+    previous = inf["head"]
+    for (seq, observed_at, inference_ms, flows_scored, packets_seen, capture_status, drops,
          prev_hash, digest, candidate_hash, feature_version, manifest_hash, threshold,
-         capture_segment_hash) in rows:
+         capture_segment_hash) in db.execute(sql, (inf["seq"],)).fetchall():
         if prev_hash != previous:
-            return {"sample_count": 0, "p95_inference_ms": None,
-                    "target_load_tested": False, "drop_counters_observed": False,
-                    "integrity_valid": False, "status": "integrity_failed"}
+            return "integrity_failed"
         payload = {
             "observed_at_utc": observed_at,
             "inference_ms": round(float(inference_ms), 6),
@@ -406,106 +412,125 @@ def runtime_summary(path: str | Path) -> dict:
         provenance = (candidate_hash, feature_version, manifest_hash, threshold)
         if any(value is not None for value in provenance):
             if any(value is None for value in provenance):
-                return {"sample_count": 0, "p95_inference_ms": None,
-                        "target_load_tested": False, "drop_counters_observed": False,
-                        "integrity_valid": False, "status": "incomplete_candidate_provenance"}
+                return "incomplete_candidate_provenance"
             payload.update({"candidate_sha256": candidate_hash,
                             "feature_version": int(feature_version),
                             "dataset_manifest_sha256": manifest_hash,
                             "threshold": float(threshold)})
-            provenance_samples += 1
-            candidate_provenance_by_sha256[candidate_hash] = (
-                candidate_provenance_by_sha256.get(candidate_hash, 0) + 1)
+            inf["provenance_samples"] += 1
+            inf["provenance_by_sha256"][candidate_hash] = inf["provenance_by_sha256"].get(candidate_hash, 0) + 1
         if capture_segment_hash is not None:
             if (not isinstance(capture_segment_hash, str) or len(capture_segment_hash) != 64
                     or any(c not in "0123456789abcdef" for c in capture_segment_hash.lower())):
-                return {"sample_count": 0, "p95_inference_ms": None,
-                        "target_load_tested": False, "drop_counters_observed": False,
-                        "integrity_valid": False, "status": "invalid_capture_segment_link"}
+                return "invalid_capture_segment_link"
             payload["capture_segment_hash"] = capture_segment_hash
         expected = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"))
                                   .encode("utf-8")).hexdigest()
         if not isinstance(digest, str) or digest != expected:
-            return {"sample_count": 0, "p95_inference_ms": None,
-                    "target_load_tested": False, "drop_counters_observed": False,
-                    "integrity_valid": False, "status": "integrity_failed"}
-        values.append(float(inference_ms))
-        drop_observed = drop_observed or bool(drops)
-        inference_records.append({
+            return "integrity_failed"
+        inf["values"].append(float(inference_ms))
+        inf["drop_observed"] = inf["drop_observed"] or bool(drops)
+        inf["records"].append({
             "flows_scored": int(flows_scored),
             "capture_status": str(capture_status),
             "candidate_sha256": candidate_hash,
             "capture_segment_hash": capture_segment_hash,
         })
         previous = digest
-    values.sort()
-    p95 = values[max(0, int(len(values) * 0.95 + 0.999999) - 1)] if values else None
-    capture_count = 0
-    capture_integrity_valid = True
-    capture_status_counts: dict[str, int] = {}
-    captured_flow_count = 0
-    complete_flow_count = 0
-    incomplete_capture_flow_count = 0
-    captured_flow_integrity_valid = True
-    capture_payload_by_hash: dict[str, dict] = {}
-    complete_flows_by_segment: dict[str, int] = {}
+        inf["seq"], inf["head"] = seq, digest
+    return None
+
+
+def _scan_capture(cap: dict, db) -> bool:
+    previous = cap["head"]
+    for seq, payload_json, prev_capture, capture_hash in db.execute(
+            "SELECT seq,payload_json,previous_hash,record_hash FROM packet_capture_segments "
+            "WHERE seq > ? ORDER BY seq", (cap["seq"],)).fetchall():
+        if prev_capture != previous or hashlib.sha256(
+                (previous + payload_json).encode("utf-8")).hexdigest() != capture_hash:
+            return False
+        payload = json.loads(payload_json)
+        status = str(payload.get("capture_status", "unknown"))
+        cap["status_counts"][status] = cap["status_counts"].get(status, 0) + 1
+        cap["payload_by_hash"][capture_hash] = {"capture_status": payload.get("capture_status"),
+                                                "complete_flow_count": payload.get("complete_flow_count")}
+        previous = capture_hash
+        cap["head"], cap["seq"] = capture_hash, seq
+        cap["count"] += 1
+    return True
+
+
+def _scan_flows(flows: dict, cap: dict, db) -> bool:
+    previous = flows["head"]
+    for seq, segment_hash, observed_at, flow_json, label_status, prev_flow, flow_hash in db.execute(
+            "SELECT seq,segment_hash,observed_at_utc,flow_json,label_status,previous_hash,record_hash "
+            "FROM captured_flows WHERE seq > ? ORDER BY seq", (flows["seq"],)).fetchall():
+        if prev_flow != previous or label_status != "unknown":
+            return False
+        flow = json.loads(flow_json)
+        segment_payload = cap["payload_by_hash"].get(segment_hash)
+        if (segment_payload is None
+                or segment_payload.get("capture_status") not in ("ok", "parsed_best_effort", "incomplete")):
+            return False
+        payload = {"segment_hash": segment_hash, "observed_at_utc": observed_at,
+                   "flow": flow, "label_status": "unknown", "previous_hash": previous}
+        expected = hashlib.sha256(json.dumps(
+            payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+            allow_nan=False).encode("utf-8")).hexdigest()
+        if expected != flow_hash:
+            return False
+        if flow.get("complete") is True:
+            if segment_payload.get("capture_status") in _SEGMENT_OK:
+                flows["complete"] += 1
+                flows["complete_by_segment"][segment_hash] = flows["complete_by_segment"].get(segment_hash, 0) + 1
+            else:
+                flows["incomplete"] += 1
+        elif segment_payload.get("capture_status") == "incomplete":
+            flows["incomplete"] += 1
+        previous = flow_hash
+        flows["head"], flows["seq"] = flow_hash, seq
+        flows["count"] += 1
+    return True
+
+
+def _table_names(db) -> set[str]:
+    return {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+
+
+def _scan_all(db_path: Path, state: dict) -> dict | None:
+    """Absorb every row after the anchor heads. Returns a failure dict, or None when the scan ran.
+
+    Sets state['_flags'] with the three validity flags for this run (not persisted in the anchor).
+    """
+    flags = {"capture_integrity_valid": True, "captured_flow_integrity_valid": True}
     try:
         with closing(sqlite3.connect(db_path, timeout=10)) as db:
-            exists = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='packet_capture_segments'").fetchone()
-            if exists:
-                previous_capture = _ZERO_HASH
-                for payload_json, prev_capture, capture_hash in db.execute(
-                        "SELECT payload_json,previous_hash,record_hash FROM packet_capture_segments ORDER BY seq"):
-                    if prev_capture != previous_capture or hashlib.sha256(
-                            (previous_capture + payload_json).encode("utf-8")).hexdigest() != capture_hash:
-                        capture_integrity_valid = False
-                        break
-                    payload = json.loads(payload_json)
-                    status = str(payload.get("capture_status", "unknown"))
-                    capture_status_counts[status] = capture_status_counts.get(status, 0) + 1
-                    capture_payload_by_hash[capture_hash] = payload
-                    previous_capture = capture_hash
-                    capture_count += 1
-            flow_table = db.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='captured_flows'").fetchone()
-            if flow_table:
-                previous_flow = _ZERO_HASH
-                for (segment_hash, observed_at, flow_json, label_status,
-                     prev_flow, flow_hash) in db.execute(
-                        "SELECT segment_hash,observed_at_utc,flow_json,label_status,"
-                        "previous_hash,record_hash FROM captured_flows ORDER BY seq"):
-                    if prev_flow != previous_flow or label_status != "unknown":
-                        captured_flow_integrity_valid = False
-                        break
-                    flow = json.loads(flow_json)
-                    segment_payload = capture_payload_by_hash.get(segment_hash)
-                    if (segment_payload is None
-                            or segment_payload.get("capture_status") not in (
-                                "ok", "parsed_best_effort", "incomplete")):
-                        captured_flow_integrity_valid = False
-                        break
-                    payload = {"segment_hash": segment_hash, "observed_at_utc": observed_at,
-                               "flow": flow, "label_status": "unknown",
-                               "previous_hash": previous_flow}
-                    expected = hashlib.sha256(json.dumps(
-                        payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
-                        allow_nan=False).encode("utf-8")).hexdigest()
-                    if expected != flow_hash:
-                        captured_flow_integrity_valid = False
-                        break
-                    if flow.get("complete") is True:
-                        if segment_payload.get("capture_status") in ("ok", "parsed_best_effort"):
-                            complete_flow_count += 1
-                            complete_flows_by_segment[segment_hash] = (
-                                complete_flows_by_segment.get(segment_hash, 0) + 1)
-                        else:
-                            incomplete_capture_flow_count += 1
-                    elif segment_payload.get("capture_status") == "incomplete":
-                        incomplete_capture_flow_count += 1
-                    previous_flow = flow_hash
-                    captured_flow_count += 1
+            columns = {row[1] for row in db.execute("PRAGMA table_info(flow_inference_samples)")}
+            status = _scan_inference(state["inference"], db, columns)
+            tables = _table_names(db)
+    except sqlite3.Error:
+        return _inference_failure("unreadable")
+    if status is not None:
+        return _inference_failure(status)
+    try:
+        with closing(sqlite3.connect(db_path, timeout=10)) as db:
+            if "packet_capture_segments" in tables and not _scan_capture(state["capture"], db):
+                flags["capture_integrity_valid"] = False
+            if "captured_flows" in tables and not _scan_flows(state["flows"], state["capture"], db):
+                flags["captured_flow_integrity_valid"] = False
     except (sqlite3.Error, ValueError, TypeError, json.JSONDecodeError):
-        capture_integrity_valid = False
+        flags["capture_integrity_valid"] = False
+    state["_flags"] = flags
+    return None
+
+
+def _summarize(state: dict) -> dict:
+    inf = state["inference"]
+    cap = state["capture"]
+    flows = state["flows"]
+    flags = state["_flags"]
+    values = sorted(inf["values"])
+    p95 = values[max(0, int(len(values) * 0.95 + 0.999999) - 1)] if values else None
     candidate_capture_link_integrity_valid = True
     candidate_linked_samples = 0
     candidate_linked_complete_flow_count = 0
@@ -513,13 +538,15 @@ def runtime_summary(path: str | Path) -> dict:
     candidate_linked_samples_by_sha256: dict[str, int] = {}
     candidate_linked_flows_by_sha256: dict[str, int] = {}
     candidate_linked_segments_by_sha256: dict[str, set[str]] = {}
-    for inference in inference_records:
+    payload_by_hash = cap["payload_by_hash"]
+    complete_by_segment = flows["complete_by_segment"]
+    for inference in inf["records"]:
         segment_hash = inference["capture_segment_hash"]
         if segment_hash is None or inference["candidate_sha256"] is None:
             continue  # legacy/unlinked records are measurements, not proof of integration
-        segment_payload = capture_payload_by_hash.get(segment_hash)
+        segment_payload = payload_by_hash.get(segment_hash)
         if (segment_payload is None
-                or segment_payload.get("capture_status") not in ("ok", "parsed_best_effort")
+                or segment_payload.get("capture_status") not in _SEGMENT_OK
                 or str(segment_payload.get("capture_status")) != inference["capture_status"]):
             candidate_capture_link_integrity_valid = False
             continue
@@ -528,7 +555,7 @@ def runtime_summary(path: str | Path) -> dict:
                 or inference["flows_scored"] > reported_complete):
             candidate_capture_link_integrity_valid = False
             continue
-        stored_complete = complete_flows_by_segment.get(segment_hash, 0)
+        stored_complete = complete_by_segment.get(segment_hash, 0)
         if inference["flows_scored"] > 0 and stored_complete > 0:
             candidate_hash = inference["candidate_sha256"]
             candidate_linked_samples += 1
@@ -541,16 +568,16 @@ def runtime_summary(path: str | Path) -> dict:
                 candidate_linked_flows_by_sha256.get(candidate_hash, 0) + linked_count)
             candidate_linked_segments_by_sha256.setdefault(candidate_hash, set()).add(segment_hash)
     return {
-        "sample_count": len(values),
-        "candidate_provenance_samples": provenance_samples,
-        "candidate_provenance_by_sha256": candidate_provenance_by_sha256,
-        "capture_segment_count": capture_count,
-        "capture_integrity_valid": capture_integrity_valid,
-        "capture_status_counts": capture_status_counts,
-        "captured_flow_count": captured_flow_count,
-        "complete_flow_count": complete_flow_count,
-        "incomplete_capture_flow_count": incomplete_capture_flow_count,
-        "captured_flow_integrity_valid": captured_flow_integrity_valid,
+        "sample_count": len(inf["values"]),
+        "candidate_provenance_samples": inf["provenance_samples"],
+        "candidate_provenance_by_sha256": inf["provenance_by_sha256"],
+        "capture_segment_count": cap["count"],
+        "capture_integrity_valid": flags["capture_integrity_valid"],
+        "capture_status_counts": cap["status_counts"],
+        "captured_flow_count": flows["count"],
+        "complete_flow_count": flows["complete"],
+        "incomplete_capture_flow_count": flows["incomplete"],
+        "captured_flow_integrity_valid": flags["captured_flow_integrity_valid"],
         "candidate_capture_link_integrity_valid": candidate_capture_link_integrity_valid,
         "candidate_linked_samples": candidate_linked_samples,
         "candidate_linked_complete_flow_count": candidate_linked_complete_flow_count,
@@ -562,7 +589,107 @@ def runtime_summary(path: str | Path) -> dict:
         },
         "p95_inference_ms": round(p95, 3) if p95 is not None else None,
         "target_load_tested": False,
-        "drop_counters_observed": drop_observed,
+        "drop_counters_observed": inf["drop_observed"],
         "integrity_valid": True,
         "evidence_scope": "real Pktmon-backed runtime observations; not a controlled target-load test",
     }
+
+
+def _anchor_path(db_path: Path) -> Path:
+    return db_path.with_name(db_path.name + ".verify-anchor.json")
+
+
+def _load_anchor(db_path: Path) -> dict | None:
+    try:
+        data = json.loads(_anchor_path(db_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or data.get("version") != _ANCHOR_VERSION:
+        return None
+    body = {k: v for k, v in data.items() if k != "anchor_sha256"}
+    if _digest(body) != data.get("anchor_sha256"):
+        return None  # tampered or truncated anchor: fall back to a full verification
+    if data.get("db_path") != str(db_path.resolve()):
+        return None
+    return data
+
+
+def _save_anchor(db_path: Path, state: dict, full_verified_utc: str, rows_at_full: int) -> None:
+    body = {"version": _ANCHOR_VERSION, "db_path": str(db_path.resolve()),
+            "full_verified_utc": full_verified_utc, "rows_at_full": rows_at_full,
+            "state": {k: v for k, v in state.items() if not k.startswith("_")}}
+    body["anchor_sha256"] = _digest(body)
+    target = _anchor_path(db_path)
+    temp = target.with_name(target.name + ".tmp")
+    temp.write_text(json.dumps(body, sort_keys=True), encoding="utf-8")
+    os.replace(temp, target)
+
+
+def _total_rows(db_path: Path) -> int:
+    total = 0
+    with closing(sqlite3.connect(db_path, timeout=10)) as db:
+        tables = _table_names(db)
+        for table in ("packet_capture_segments", "captured_flows", "flow_inference_samples"):
+            if table in tables:
+                total += db.execute(f"SELECT COALESCE(MAX(seq),0) FROM {table}").fetchone()[0]
+    return total
+
+
+def runtime_summary(path: str | Path) -> dict:
+    """Summarize measured calls; never mark the target-load gate as passed.
+
+    Incremental: rows up to the saved anchor are trusted from the anchor file, which is itself
+    hash-protected. A full re-verification runs when there is no valid anchor, every
+    _FULL_RECHECK_SECONDS, or after _FULL_RECHECK_ROWS new rows. A failed incremental result is
+    always re-checked by a full verification before it is reported.
+    """
+    db_path = Path(path)
+    if not db_path.is_file():
+        return {"sample_count": 0, "p95_inference_ms": None,
+                "target_load_tested": False, "drop_counters_observed": False,
+                "integrity_valid": True}
+    now = datetime.now(timezone.utc)
+    anchor = _load_anchor(db_path)
+    need_full = anchor is None
+    if anchor is not None:
+        try:
+            age = (now - datetime.fromisoformat(anchor["full_verified_utc"])).total_seconds()
+            grown = _total_rows(db_path) - int(anchor["rows_at_full"])
+        except (KeyError, TypeError, ValueError, sqlite3.Error):
+            need_full = True
+        else:
+            need_full = age > _FULL_RECHECK_SECONDS or grown > _FULL_RECHECK_ROWS
+    if anchor is not None and not need_full:
+        state = json.loads(json.dumps(anchor["state"]))
+        full_verified_utc = anchor["full_verified_utc"]
+        rows_at_full = int(anchor["rows_at_full"])
+        result = _incremental_result(db_path, state)
+        if result is not None and result.get("integrity_valid") is True:
+            if _flags_ok(state):
+                _save_anchor(db_path, state, full_verified_utc, rows_at_full)
+            return result
+        # Incremental disagreed with the anchor: confirm with a full verification below.
+    return _full_result(db_path, now)
+
+
+def _flags_ok(state: dict) -> bool:
+    flags = state.get("_flags", {})
+    return flags.get("capture_integrity_valid") is True and flags.get("captured_flow_integrity_valid") is True
+
+
+def _incremental_result(db_path: Path, state: dict) -> dict | None:
+    failure = _scan_all(db_path, state)
+    if failure is not None:
+        return failure
+    return _summarize(state)
+
+
+def _full_result(db_path: Path, now: datetime) -> dict:
+    state = _empty_state()
+    failure = _scan_all(db_path, state)
+    if failure is not None:
+        return failure
+    result = _summarize(state)
+    if _flags_ok(state):
+        _save_anchor(db_path, state, now.isoformat(timespec="seconds"), _total_rows(db_path))
+    return result

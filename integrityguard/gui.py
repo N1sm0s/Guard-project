@@ -21,7 +21,7 @@ from PySide6.QtCore import QDate, QMetaObject, QSettings, Qt, QThread, QTimer, S
 from PySide6.QtGui import QAction, QColor, QFont, QIcon, QPalette
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFrame,
                                QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
-                               QDateEdit, QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QSpinBox, QStackedWidget,
+                               QDateEdit, QDialog, QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QSpinBox, QStackedWidget,
                                QSystemTrayIcon, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from .charts import ACCENT, SECOND, BenignUDPHistogram, GroupBars, HBars, Heatmap, LiveLine, NNScoreStream, ScoreDots, TrainingHistoryChart, VerdictBars

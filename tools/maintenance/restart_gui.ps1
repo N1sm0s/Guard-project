@@ -1,9 +1,19 @@
+﻿param(
+    # Staged package folder to install, relative to the project root unless absolute.
+    [Parameter(Mandatory = $true)] [string]$StageDir,
+    # Where the currently installed package is moved. Defaults to a new timestamped folder.
+    [string]$BackupDir = ""
+)
 $ErrorActionPreference = "Stop"
 
 $projectRoot = "F:\New\integrityguard"
 $targetDir = Join-Path $projectRoot "dist\IntegrityGuard"
-$stageDir = Join-Path $projectRoot "dist\IntegrityGuard-staging-20261119\IntegrityGuard"
-$backupDir = Join-Path $projectRoot "outputs\IntegrityGuard-pre-runtime-chain-fix-20261119"
+if (-not [IO.Path]::IsPathRooted($StageDir)) { $StageDir = Join-Path $projectRoot $StageDir }
+$stageDir = [IO.Path]::GetFullPath($StageDir)
+if ([string]::IsNullOrWhiteSpace($BackupDir)) {
+    $BackupDir = Join-Path $projectRoot ("outputs\IntegrityGuard-pre-update-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+}
+$backupDir = $BackupDir
 $exe = Join-Path $targetDir "IntegrityGuard.exe"
 $stageExe = Join-Path $stageDir "IntegrityGuard.exe"
 $taskName = "IntegrityGuard Network Monitor"
