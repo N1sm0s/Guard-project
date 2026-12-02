@@ -1,0 +1,58 @@
+{
+  "registration_id": "cicids2017-split-20261203",
+  "status": "preregistered_before_any_run",
+  "date_utc": "2026-12-03",
+  "purpose": "Public-dataset evaluation of the network model. Research only: promotion_eligible is false; no enforcement; no decision to promote without the user.",
+  "dataset": {
+    "name": "CIC-IDS2017 (MachineLearningCVE daily CSVs)",
+    "source": "Hugging Face mirror bencorn/CICIDS2017, csvs/MachineLearningCSV.zip (unofficial copy; SHA-256 c3f26274b36c837ccf28ffd2dbf4582941c30b3ee70a635c6e5b2f87c4727928)",
+    "cleaning_script": "tools/maintenance/clean_cicids2017.py",
+    "cleaning_script_sha256": "68c4c1f0ea9e1560fba5afa3f1abee37ef91f85aef222ba64e840372f0f80e83",
+    "cleaning_rule": "drop rows with empty/NaN/inf feature values; drop exact duplicate rows (first kept)"
+  },
+  "splits": {
+    "train": {
+      "files": [
+        {"name": "Monday-WorkingHours.pcap_ISCX.csv", "sha256": "403842a18801c8ee6376be4ea7f681bd5a44e57cdf0477808867b5c9935593c9", "benign": 502650, "attack": 0},
+        {"name": "Tuesday-WorkingHours.pcap_ISCX.csv", "sha256": "381a7f7220561cc107a16327dfb740d9f5583b3ff0bfbbc01587f070c17ac194", "benign": 412476, "attack": 9150}
+      ],
+      "attack_types": ["FTP-Patator", "SSH-Patator"]
+    },
+    "validation": {
+      "files": [
+        {"name": "Wednesday-workingHours.pcap_ISCX.csv", "sha256": "772df618d66e5417da9d16c3c216e21c840c30acd653da86fb4bb3fe27170e1c", "benign": 416736, "attack": 193756}
+      ],
+      "attack_types": ["DoS Hulk", "DoS GoldenEye", "DoS slowloris", "DoS Slowhttptest", "Heartbleed"],
+      "use": "development only; thresholds and choices may be made here, but results are not reported as the test"
+    },
+    "test": {
+      "files": [
+        {"name": "Friday-WorkingHours-Morning.pcap_ISCX.csv", "sha256": "7d5f10393303397d2d98401f43f681e3eaefec532fb7e797ce31871ac3ce983e", "benign": 182096, "attack": 1948},
+        {"name": "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv", "sha256": "11314259e3d14cd82950de7b85638b830c51d8a347cfc8e37d3a2da16fe3caf2", "benign": 123083, "attack": 90694},
+        {"name": "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv", "sha256": "6307fc0825f0ebdaa001498b1c8b63130e0c3ecca5a9c01502f899710f3146b0", "benign": 95068, "attack": 128014}
+      ],
+      "attack_types": ["Bot", "PortScan", "DDoS"],
+      "benign_total": 400247,
+      "attack_total": 220656,
+      "use": "one pass only, after the training and validation choices are fixed; not in docs/nn-used-holdouts.json yet, to be added after the single run",
+      "excluded": "Thursday files (cic-ids2017-thursday) are already used holdouts and are not part of any split here"
+    }
+  },
+  "criteria": {
+    "source": "docs/network-model-release-gate.md, version 2 section (02.12.2026), applied to this test",
+    "recall_min": 0.60,
+    "fpr_max": 0.01,
+    "min_attacks": 100,
+    "min_normal_flows_zero_fp": 381,
+    "rule": "A criterion is passed only when the number meets the threshold. Failed criteria are reported as failed. Criteria are not changed after a run."
+  },
+  "baselines": {
+    "same_split_required": true,
+    "models": ["logistic_regression", "gradient_boosting"],
+    "note": "Baselines use the same train/validation/test files and are reported on the same test split."
+  },
+  "not_yet_registered": [
+    "training script and its SHA-256 (to be registered before the first training run)",
+    "feature profile for the public dataset (must be fixed before the first training run)"
+  ]
+}
