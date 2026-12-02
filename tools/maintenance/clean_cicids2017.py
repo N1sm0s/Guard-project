@@ -4,7 +4,7 @@ Input:  data/raw/cicids2017/extracted/*.csv   (unpacked from MachineLearningCSV.
 Output: data/processed/cicids2017/clean/*.csv (same header, NaN/inf rows removed)
         data/processed/cicids2017/cleaning-report.json
 
-Duplicates are only counted, not removed: whether to drop them is a separate decision.
+Exact duplicate rows are removed (first occurrence kept), decided 03.12.2026.
 Thursday files are cleaned like the others but marked in the report as already used holdouts.
 """
 from __future__ import annotations
@@ -42,12 +42,12 @@ def clean_file(path: Path, out_path: Path) -> dict:
             digest = hashlib.blake2b("\x1f".join(row).encode("utf-8", "replace"), digest_size=16).digest()
             if digest in seen:
                 duplicates += 1
-            else:
-                seen.add(digest)
+                continue
+            seen.add(digest)
             writer.writerow(row)
             kept += 1
     return {"file": path.name, "kept": kept, "dropped_nan_inf": dropped,
-            "duplicate_rows_kept_in_output": duplicates,
+            "dropped_exact_duplicates": duplicates,
             "used_holdout": USED_HOLDOUT_MARKER in path.name}
 
 
@@ -58,7 +58,8 @@ def main() -> int:
         print(f"no input files in {RAW}", file=sys.stderr)
         return 1
     (OUT / "clean").mkdir(parents=True, exist_ok=True)
-    report = {"kind": "cicids2017_cleaning", "rule": "drop rows with empty/NaN/inf feature values; count duplicates",
+    report = {"kind": "cicids2017_cleaning",
+              "rule": "drop rows with empty/NaN/inf feature values; drop exact duplicate rows (first kept)",
               "files": []}
     for name in files:
         path = Path(name)
@@ -66,7 +67,7 @@ def main() -> int:
         report["files"].append(entry)
         print(entry, flush=True)
     report["totals"] = {k: sum(f[k] for f in report["files"])
-                        for k in ("kept", "dropped_nan_inf", "duplicate_rows_kept_in_output")}
+                        for k in ("kept", "dropped_nan_inf", "dropped_exact_duplicates")}
     (OUT / "cleaning-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print("totals", report["totals"])
     return 0
