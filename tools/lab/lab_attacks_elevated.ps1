@@ -18,13 +18,13 @@ $attackerMac = "00:15:5d:00:7e:05"
 $scenarios = @(
     @{ id = "scan-01"; label = "attack:port_scan_syn"; tool = "nmap";
        activity = "nmap SYN scan of ports 1-1024, normal timing";
-       cmd = "sudo nmap -sS -T4 -p 1-1024 -n 172.20.0.10 | tail -3" },
+       cmd = "sudo nmap -Pn -sS -T4 -p 1-1024 -n 172.20.0.10 | tail -3" },
     @{ id = "scan-02"; label = "attack:port_scan_slow"; tool = "nmap";
        activity = "nmap slow SYN scan of ports 1-300 with paranoid-like timing";
-       cmd = "sudo nmap -sS -T2 -p 1-300 -n 172.20.0.10 | tail -3" },
+       cmd = "sudo nmap -Pn -sS -T2 -p 1-300 -n 172.20.0.10 | tail -3" },
     @{ id = "scan-03"; label = "attack:service_probe"; tool = "nmap";
        activity = "nmap version detection on common service ports";
-       cmd = "sudo nmap -sV -p 22,80,443,8080 -n 172.20.0.10 | tail -3" },
+       cmd = "sudo nmap -Pn -sV -p 22,80,443,8080 -n 172.20.0.10 | tail -3" },
     @{ id = "ssh-01"; label = "attack:ssh_auth_attempts"; tool = "ssh";
        activity = "repeated SSH connections with failing authentication, one per second";
        cmd = 'for i in $(seq 1 60); do ssh -o BatchMode=yes -o PubkeyAuthentication=no -o PreferredAuthentications=password -o ConnectTimeout=3 -o StrictHostKeyChecking=accept-new labuser@172.20.0.10 true >/dev/null 2>&1; sleep 1; done; echo done' },
