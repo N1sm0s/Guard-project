@@ -9,7 +9,7 @@ import struct
 import time
 
 HOST = "172.20.0.10"
-PORT = 5353
+PORT = 5354
 PER_ARM = 300
 SPACING = 2.0
 WORDS = ["north", "river", "cloud", "market", "garden", "studio", "solar", "harbor",

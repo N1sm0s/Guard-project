@@ -17,7 +17,7 @@ from integrityguard.stream_ingest import iter_stream_packets, open_capture_sourc
 REG = ROOT / "docs/nn-registrations/lab-dns-sim-20261206.json"
 SESSION = ROOT / "outputs/lab/session"
 OUT = ROOT / "outputs/lab/candidates/dns-sim-v1"
-PORTS = (53, 5353)
+PORTS = (53, 5354)
 SENT_PER_ARM = 300
 
 

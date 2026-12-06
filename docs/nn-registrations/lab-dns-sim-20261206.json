@@ -6,7 +6,7 @@
   "setting": {
     "attacker": "172.20.0.5 (user pavel), client sends DNS-format queries over UDP",
     "victim": "172.20.0.10 (user pavel2), responder answers every query with NXDOMAIN",
-    "port": "UDP 5353. Port 53 cannot be bound by the victim user without a password (sudo needs one), so the lab uses 5353, which carries the same DNS message format.",
+    "port": "UDP 5354. Port 53 cannot be bound by the victim user without a password (sudo needs one); UDP 5353 is taken on the victim by a system service; 5354 is free. Same DNS message format.",
     "lab_only": true
   },
   "arms": {
@@ -25,7 +25,7 @@
   },
   "timing": "one query every 2 s, arms run one after the other: about 20 min",
   "criteria": {
-    "C1_capture_completeness": "DNS queries parsed from the capture are at least 95% of the 600 queries sent (570 or more). Measured by dns_queries_from_capture with ports (53, 5353).",
+    "C1_capture_completeness": "DNS queries parsed from the capture are at least 95% of the 600 queries sent (570 or more). Measured by dns_queries_from_capture with ports (53, 5354).",
     "C2_entropy_separation": "Median Shannon entropy (bits) of the leftmost label in arm G exceeds arm B by at least 0.5 bits.",
     "C3_scope": "All simulated traffic has source 172.20.0.5 and destination 172.20.0.10 (lab subnet only). Checked on the capture file."
   },
@@ -35,13 +35,13 @@
     "Two arms only; the generated names are random letters, not a real DGA family.",
     "Labels are simulation labels, so the result does not measure detection of real malware.",
     "Responder answers NXDOMAIN to everything; no real resolver behaviour.",
-    "Port 5353 instead of 53 is a lab constraint. The parser treats 5353 as DNS only when told to (ports argument)."
+    "Port 5354 instead of 53 is a lab constraint. The parser treats 5354 as DNS only when told to (ports argument)."
   ],
   "test_decision": "No promotion. Friday test not run (user decision 06.12.2026). Results are research only.",
   "scripts": {
     "elevated_capture": {
       "path": "tools/lab/lab_dns_sim_elevated.ps1",
-      "sha256": "4fd7d5580f7024573b51bfe60f09f68baa701bb5dd9432b21ddf268e73495363"
+      "sha256": "3b7dc6693e5b459a5876e0a49d57804de682d4032df37c1bf90053821717f4d8"
     },
     "launcher_ps1": {
       "path": "tools/lab/run_dns_sim_elevated.ps1",
@@ -53,17 +53,24 @@
     },
     "responder_victim": {
       "path": "tools/lab/dns_sim_responder.py",
-      "sha256": "538bf7e6a17ec74ea3a35d2c8a107fde5371e6420b0b1cdf9706e4a80cb315bd"
+      "sha256": "c75c0227df15666c1bd10962488c246ba19c1dab2ce7a8ed846f9c7be8dfb502"
     },
     "client_attacker": {
       "path": "tools/lab/dns_sim_client.py",
-      "sha256": "d01778a135f1f317d4a9a76167736b549037037dd612d671aab52dca4a48d101"
+      "sha256": "3c0684b1ff3149eaa68feee4f52f4dd3e7dfde64ad21af6c290e523f1ff8f9a6"
     },
     "scoring": {
       "path": "tools/lab/score_dns_sim.py",
-      "sha256": "e7bbc5c333cadc85b69a50ce2c49d776b30ccbee8d4e93cf9653f9c336ece40f"
+      "sha256": "4326d7c1503d7c0e04f9393fdfdc56f943b8d0f41ccd9bfaa60c943701f809bc"
     }
   },
   "capture_file": null,
-  "run_status": "not run"
+  "run_status": "not run",
+  "port_amendment_before_run": {
+    "date_utc": "2026-12-06T17:08:00Z",
+    "change": "UDP port 5353 -> 5354 in responder, client, capture script (filter, listener and stop checks) and scoring (PORTS = (53, 5354)).",
+    "reason": "Preflight on 2026-12-06 17:06Z found UDP 5353 already bound on the victim (0.0.0.0:5353 and [::]:5353, owner not visible to the lab user; likely a system mDNS service). Port 5354 was free. The capture would have aborted at preflight.",
+    "criteria_changed": false,
+    "run_status": "no run happened under 5353; this amendment is made before any run."
+  }
 }

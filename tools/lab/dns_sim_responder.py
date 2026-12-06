@@ -1,4 +1,4 @@
-"""Lab-only DNS-format responder on 172.20.0.10:5353 (pre-registered: lab-dns-sim-20261206).
+"""Lab-only DNS-format responder on 172.20.0.10:5354 (pre-registered: lab-dns-sim-20261206).
 
 Answers every query with NXDOMAIN, echoing the query ID and question. Lab subnet only.
 """
@@ -6,7 +6,7 @@ import socket
 import struct
 
 HOST = "172.20.0.10"
-PORT = 5353
+PORT = 5354
 NXDOMAIN_FLAGS = 0x8183  # QR=1, RD=1, RA=1, RCODE=3
 
 
