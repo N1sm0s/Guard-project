@@ -1,0 +1,17 @@
+{
+  "registration_id": "cicids2017-family-holdout-nn-dev-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Development only: leave-one-family-out for the MLP, to compare with the gradient boosting run of the same folds (docs/nn-registrations/cicids2017-family-holdout-dev-20261206.json). No pass/fail decision, no threshold selection.",
+  "script": {
+    "path": "tools/cicids2017_family_holdout_nn.py",
+    "sha256": "cbd3e99ea119c90c81ecb5a4106b54ce901bb564e64723d4c46a1441cf57bbb8",
+    "imports": "tools/cicids2017_family_holdout_dev.py (21638709798b4ac1e03be19a542c0252712f63d7d3455fa474175671b0c0ee6c), tools/cicids2017_nn_v2.py (fba79b680c49f3da9e200ec259cbd68fe4ad43210e132bd3cb559cfe6b06497f)"
+  },
+  "data_and_folds": "identical to the gradient boosting family-holdout registration (same loader, same folds, same eval rows)",
+  "model": "mlp_128_64 with the settings of cicids2017-nn-v2-20261206 (8 epochs, batch 4096, Adam 1e-3, seed 1907)",
+  "threshold": "99.75th percentile of TRAINING benign scores of that fold (not re-tuned)",
+  "comparison": "per family: recall and FPR of the MLP next to gradient boosting; both with Wilson 95% intervals",
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026)."
+}
