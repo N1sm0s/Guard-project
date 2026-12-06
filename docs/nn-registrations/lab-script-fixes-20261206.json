@@ -1,0 +1,69 @@
+{
+  "registration_id": "lab-script-fixes-20261206",
+  "status": "fixed copies, not run",
+  "purpose": "Corrected copies of old lab capture scripts with the stop-check and self-matching pgrep bugs. The originals are kept unchanged because their hashes are recorded in past registrations.",
+  "rule": "Use a fixed copy only under a new pre-registration that names its hash. Do not re-run an original script.",
+  "limitation": "The responder listener check in the fixed copies logs NOT_listening_5300 but does not abort. Only the v2 script (lab-udp-heldout-background-20261206) aborts before capture when the listener is missing.",
+  "items": [
+    {
+      "original": "tools/lab/lab_benign13_elevated.ps1",
+      "original_sha256": "e711214dae30d51635b3e024f6e4a24885a5b4c2bd0c85377b9a6fad318e59c7",
+      "fixed_copy": "tools/lab/lab_benign13_elevated_fixed.ps1",
+      "fixed_sha256": "838eebc877b058883f777b3485899496d0699f73ba0efae48b6dc7e7e7940d73",
+      "fixes": [
+        "stop check also fails on the pktmon not-running text (exit code alone was not enough)",
+        "responder started without the self-matching pgrep; listener logged with ss (log only, the script does not abort)"
+      ]
+    },
+    {
+      "original": "tools/lab/lab_benign13b_elevated.ps1",
+      "original_sha256": "e99326d3131543f91bea1e99b806bdee12f467573004c4e515398be911edd681",
+      "fixed_copy": "tools/lab/lab_benign13b_elevated_fixed.ps1",
+      "fixed_sha256": "a2f754532163e3f6fdbf519a517b28cdfb288a87db9c27dd5625262f8d31b6aa",
+      "fixes": [
+        "stop check also fails on the pktmon not-running text (exit code alone was not enough)",
+        "responder started without the self-matching pgrep; listener logged with ss (log only, the script does not abort)"
+      ]
+    },
+    {
+      "original": "tools/lab/lab_benign14_elevated.ps1",
+      "original_sha256": "29c1786c670f745f0e9315c684ff1ea66a160e9535a481d852aa5e502d639c67",
+      "fixed_copy": "tools/lab/lab_benign14_elevated_fixed.ps1",
+      "fixed_sha256": "efb229a925f3b6467fb30938e70289db7470f6b2259eb68a00ce16911d58f05f",
+      "fixes": [
+        "stop check also fails on the pktmon not-running text (exit code alone was not enough)",
+        "responder started without the self-matching pgrep; listener logged with ss (log only, the script does not abort)"
+      ]
+    },
+    {
+      "original": "tools/lab/lab_benign15_http_elevated.ps1",
+      "original_sha256": "eadf26bfc374a1a56a316dd66f3b4b8e3aba26de8cb8c238c69b4c23b36cae59",
+      "fixed_copy": "tools/lab/lab_benign15_http_elevated_fixed.ps1",
+      "fixed_sha256": "dac3e69f5cdded056bbb5a2a37bf6defa4849cc1682e2b74c2ed6bdcf24e9b64",
+      "fixes": [
+        "stop check also fails on the pktmon not-running text (exit code alone was not enough)",
+        "responder started without the self-matching pgrep; listener logged with ss (log only, the script does not abort)"
+      ]
+    },
+    {
+      "original": "tools/lab/lab_benign16_mixed_elevated.ps1",
+      "original_sha256": "336fbd0165c3590bb78bce70164216e4e6ed20039f2fc446640dd9f80190e2e9",
+      "fixed_copy": "tools/lab/lab_benign16_mixed_elevated_fixed.ps1",
+      "fixed_sha256": "70a127449509b9480f112c4c27fa418675a6c17ddb6e6ad5180d1dd65bc61b1d",
+      "fixes": [
+        "stop check also fails on the pktmon not-running text (exit code alone was not enough)",
+        "responder started without the self-matching pgrep; listener logged with ss (log only, the script does not abort)"
+      ]
+    },
+    {
+      "original": "tools/lab/lab_background_session_elevated.ps1",
+      "original_sha256": "77bf6eb5215ed7a160c9b6a3cb7047543c792b646798a3b5d907bc2eb2350f78",
+      "fixed_copy": "tools/lab/lab_background_session_elevated_fixed.ps1",
+      "fixed_sha256": "267c7e3860df3e208ffa8eba229d2fff9604487a8fdc2ed5704265c7f5026fbd",
+      "fixes": [
+        "stop check also fails on the pktmon not-running text (exit code alone was not enough)",
+        "responder started without the self-matching pgrep; listener logged with ss (log only, the script does not abort)"
+      ]
+    }
+  ]
+}
