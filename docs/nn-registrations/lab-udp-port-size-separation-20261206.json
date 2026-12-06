@@ -51,7 +51,20 @@
     "client_attacker": {
       "path": "tools/lab/udp_sep_client.py",
       "sha256": "8ccc4163a6dc4dea36e13f12e47a0da2fa99c5efcd59abbd60362887eb2f5b66"
+    },
+    "scoring": {
+      "path": "tools/lab/score_udp_sep.py",
+      "sha256": "c0e679a47a47fce64d1e936ff34cb1bfa25b5cf1f359890168ac3a4b09988f97",
+      "steps": [
+        "split the pcapng by UDP port into arm A (5300) and arm B (5400) classic pcap files",
+        "build the label rule from the udp-sep journal entry (benign, udp 172.20.0.5 -> 172.20.0.10, window start-5 s to end+5 s)",
+        "ingest each arm into its own shard (role dev, window 3600 s, feature_version 10)",
+        "retrain the registered boosting candidate exactly as score_udp_heldout_v2.py and check the threshold 0.04260282784952268",
+        "count UDP flows flagged per arm with Wilson 95 % upper bound; write boost-udp-sep-v1-result.json"
+      ]
     }
   },
-  "run_status": "not run. Waiting for operator UAC via run_udp_sep_elevated.cmd."
+  "run_status": "not run. Waiting for operator UAC via run_udp_sep_elevated.cmd.",
+  "capture_file": "udp-sep-20261206T161838Z.pcapng",
+  "scoring_status": "registered before the run finishes; not yet run"
 }
