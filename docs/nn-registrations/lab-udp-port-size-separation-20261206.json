@@ -1,6 +1,6 @@
 {
   "registration_id": "lab-udp-port-size-separation-20261206",
-  "status": "preregistered_design_only",
+  "status": "preregistered_capture_script_ready_not_run",
   "date_utc": "2026-12-06",
   "purpose": "Separate server port from reply size. Score both arms with the registered boosting model (lab-boost-candidate-20261206), no retraining, no threshold change. Informational. Not promotion.",
   "hypotheses": "If UDP flags come from reply size or shape, arm B (port 5400, fixed short reply) will be flagged and arm A will not. If they come from port, arm A (port 5300, varied replies) will be flagged and arm B will not. Neither flagged: the earlier flags depended on something else. Both flagged: neither alone.",
@@ -30,5 +30,28 @@
     "Two arms are not a full factorial design.",
     "The reply size and the port are both changed relative to the references, so each arm compares to one reference only."
   ],
-  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used.",
+  "scripts": {
+    "elevated_capture": {
+      "path": "tools/lab/lab_udp_sep_elevated.ps1",
+      "sha256": "d9142c0a4b0a5fabc851a7cfae74fb1507204fa0d8b17f4308043971d9150a8c"
+    },
+    "launcher_ps1": {
+      "path": "tools/lab/run_udp_sep_elevated.ps1",
+      "sha256": "199983be39aed5a035a36de9d679312abd5f5794a1f2c77cd9e4dd44ea5d5a04"
+    },
+    "launcher_cmd": {
+      "path": "tools/lab/run_udp_sep_elevated.cmd",
+      "sha256": "74d2796e3557e8fa5efd3a5aec2495ec4f8bb506e1cf079d3986089ef0f49dad"
+    },
+    "responder_victim": {
+      "path": "tools/lab/udp_sep_responder.py",
+      "sha256": "63cac68f1665fed321b654f8a1d6a8382b88c294e7d48e915d5807c37bdfe41b"
+    },
+    "client_attacker": {
+      "path": "tools/lab/udp_sep_client.py",
+      "sha256": "8ccc4163a6dc4dea36e13f12e47a0da2fa99c5efcd59abbd60362887eb2f5b66"
+    }
+  },
+  "run_status": "not run. Waiting for operator UAC via run_udp_sep_elevated.cmd."
 }
