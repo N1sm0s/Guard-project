@@ -1,0 +1,29 @@
+{
+  "registration_id": "lab-candidates-compare-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Compare lab candidate v1 and v2 on the same evaluation data. Research only; not promotion; not a gate result.",
+  "script": {
+    "path": "tools/lab/compare_lab_candidates.py",
+    "sha256": "a44e27854df4b33f1226a8b24f01cf7beef7bd45864276b16be8cf640db9699f",
+    "imports": "tools/loco_ctu13_diagnostic.py, tools/lab/train_lab_candidate_v2.py (attack shard list and loader only)"
+  },
+  "models": {
+    "v1": "outputs/lab/candidates/lab-mlp-candidate-v1.pt (own threshold from its calibration)",
+    "v2": "outputs/lab/candidates/v2/lab-mlp-candidate-v2.pt (own threshold from its calibration)"
+  },
+  "evaluation_data": {
+    "benign_check": "sess-benign-08 (298 flows), neither model trained on it",
+    "attack_shards": "the same 14 attack shards for both models (v2 ATTACK_SHARDS list)"
+  },
+  "seen_vs_unseen": "v1 was not trained on real-scan-01-r2, real-scan-02-r2, real-scan-03-r2. v2 was trained on them. Both are reported separately, so the unseen subset is the fair one for v1.",
+  "threshold_rules": "Each model at its own registered threshold, and both at v1's threshold (common).",
+  "decision_rule": "Informational. No promotion or model choice follows from this run without a separate decision by the user.",
+  "limitations": [
+    "No attack shard is held out from both models: the 06.12.2026 ssh-01 capture produced no complete flows, so no new SSH evaluation set exists.",
+    "One background check of 298 flows; the Wilson upper bound is wide.",
+    "Lab data only; one stand; artificial attacks."
+  ],
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+}
