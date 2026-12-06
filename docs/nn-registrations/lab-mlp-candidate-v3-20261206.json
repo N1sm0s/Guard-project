@@ -1,0 +1,30 @@
+{
+  "registration_id": "lab-mlp-candidate-v3-20261206",
+  "status": "preregistered_development_only",
+  "script_sha256": "b40af010a9cfa7cc26df63f39358ce7e7b61227bcfdd7fef35b2d49796f1b154",
+  "date_utc": "2026-12-06",
+  "purpose": "Measurement fix: a background test set that the model never saw in training or threshold selection. Research only. Not promotion. Not a gate result.",
+  "script": {
+    "path": "tools/lab/train_lab_candidate_v3.py",
+    "sha256": "b40af010a9cfa7cc26df63f39358ce7e7b61227bcfdd7fef35b2d49796f1b154",
+    "basis": "copy of tools/lab/train_lab_candidate_v2.py with the held-out background sets below"
+  },
+  "split": {
+    "threshold_calibration_background": "real-benign-10 (750 flows). Used only for the threshold.",
+    "held_out_test_background": ["sess-benign-08 (298 flows)", "real-benign-09 (480 flows)"],
+    "held_out_test_total": 778,
+    "training_background": "all other background-only shards (same rule as v1 and v2)",
+    "training_attacks": "the same 14 attack shards as v2, including the three *-r2 scan shards"
+  },
+  "threshold_rule": "99.75th percentile of calibration background scores (real-benign-10). Not re-tuned on the test set.",
+  "primary_metric": "false positives on the held-out test background (778 flows) at the calibrated threshold, with Wilson 95 % upper bound.",
+  "pass_rule_informational": "The gate-style bound (FPR upper bound at most 1 % with at least 381 normal flows) is stated, not applied as a promotion decision.",
+  "limitations": [
+    "No attack shard is held out from training. Attack recall here is training fit, not generalisation.",
+    "real-benign-09 was in the training set of v1 and v2. v1 and v2 are not fairly comparable on this test set; only v3 is measured on it without leakage.",
+    "The three *-r2 scan shards are in training; the ssh-01-r2 shard produced no complete flows, so there is no held-out SSH set.",
+    "Lab background only; one stand."
+  ],
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+}
