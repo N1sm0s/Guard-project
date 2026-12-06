@@ -1,0 +1,17 @@
+{
+  "registration_id": "cicids2017-family-holdout-famweight-dev-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Development only: does family weighting help the MLP on families it was not trained on? Compared per family with the unweighted MLP and gradient boosting on identical folds.",
+  "script": {
+    "path": "tools/cicids2017_family_holdout_famweight.py",
+    "sha256": "e7bd9b2238960899d864cfe5c91be0ad23ad929add6206cb30070970f7314bb0",
+    "imports": "tools/cicids2017_family_holdout_dev.py (21638709798b4ac1e03be19a542c0252712f63d7d3455fa474175671b0c0ee6c), tools/cicids2017_nn_v2.py (fba79b680c49f3da9e200ec259cbd68fe4ad43210e132bd3cb559cfe6b06497f), tools/cicids2017_nn_v2_famweight.py (222a676f1842ebe8da2f12b25f4cccbd43273aa88623e2b309b158c6991ff84c), tools/cicids2017_baselines.py (aefbe2fb40a29157bf3cfa5203e31808f94d7a734d2147b76a477a5d0239d9f4)"
+  },
+  "folds": "identical to cicids2017-family-holdout-dev-20261206 (7 attack families, same train and eval rows)",
+  "model": "mlp_128_64 with family-balanced loss weights recomputed per fold (settings of cicids2017-nn-v2-famweight-20261206)",
+  "threshold": "99.75th percentile of TRAINING benign scores of that fold (not re-tuned)",
+  "decision_rule": "Read per family against the unweighted MLP and gradient boosting. Family weighting is kept for later development only if it does not lower recall on any family with at least 1,000 eval rows by more than 5 percentage points, and FPR stays at or below 0.5%. Decided now, before the run.",
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026)."
+}
