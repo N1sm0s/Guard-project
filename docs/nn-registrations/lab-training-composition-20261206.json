@@ -1,0 +1,36 @@
+{
+  "registration_id": "lab-training-composition-20261206",
+  "status": "preregistered_design_not_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Measure how the held-out detection of udp53 depends on which attack families are in the training set. The same-set check (lab-udp53-same-set-20261206) showed that a result changed with the training families. This registration sets the comparison before any run. Research only.",
+  "data": "outputs/lab/shards_v2 only (copy-free shards). Shard set as in lab-udp53-same-set-20261206: 39 shards; flood-02, scan-01, scan-02, scan-03, ssh-01 and sess-benign-07 are not in v2.",
+  "held_out": "udp53: sess-udp-03, seg-68b743878383, seg-96dc621453ef (never in training in any composition).",
+  "background": "Calibration real-benign-10-fix (threshold = 99.75th percentile, not in training). Background test sess-benign-08 and real-benign-09-fix (778 flows, never in training). Background training: the v2 shards in BACKGROUND_TRAIN.",
+  "compositions": {
+    "T1_all": "attack families in training: scan (r2 and scan-04), ssh-02, flood-03",
+    "T2_no_scan": "attack families in training: ssh-02, flood-03",
+    "T3_no_flood": "attack families in training: scan (r2 and scan-04), ssh-02",
+    "T4_no_ssh": "attack families in training: scan (r2 and scan-04), flood-03",
+    "T5_background_only": "no attack shards in training (reference)"
+  },
+  "features": "33 kept base features with destination_port_53 removed (as in lab-udp53-no-port-20261206), so the port feature does not decide.",
+  "learner": "HistGradientBoostingClassifier, boost-v1 settings (max_iter 200, learning_rate 0.1, max_leaf_nodes 31, class_weight balanced, random_state 1907)",
+  "criteria_per_composition": {
+    "C1_recall": "Wilson 95% lower bound of the held-out udp53 detection rate is at least 0.50.",
+    "C2_background_fpr": "Wilson 95% upper bound of the false-positive rate on the 778 background test flows is at most 0.01."
+  },
+  "decision_rule": {
+    "held_out_detection_does_not_depend_on_families": "C1 and C2 pass for T1, T2, T3 and T4.",
+    "depends_on_families": "C1 passes for T1 and fails for at least one of T2, T3, T4 (the families named in the failing composition carry the detection).",
+    "no_attack_training_needed": "C1 passes for T5 as well (the score flags held-out attacks without attack training; reported as a warning about the lab data, not as detection).",
+    "C2_note": "A C2 failure is reported as a failure, with the number of flows that decided it."
+  },
+  "limitations": [
+    "Only one held-out family (udp53); flood and scan results are not part of the decision.",
+    "Attack families are small in v2 (scan has a few thousand flows per shard group; ssh-02 has 25 flows).",
+    "One attacker and one victim address; lab traffic only."
+  ],
+  "script_sha256": null,
+  "run_status": "not run",
+  "test_decision": "No promotion. No new lab captures. The script is to be written and its hash registered after review, before any run."
+}
