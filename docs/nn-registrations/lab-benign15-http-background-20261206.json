@@ -1,6 +1,6 @@
 {
   "registration_id": "lab-benign15-http-background-20261206",
-  "status": "preregistered_before_run",
+  "status": "ingested_and_scored_informational",
   "date_utc": "2026-12-06",
   "purpose": "HTTP background (ordinary GET requests, small and medium files) as a second protocol for the false-positive check. The UDP background (benign-13b) and SSH background (benign-14) gave 100 % flags on v1-v4. Research only. Not promotion. Not a gate result.",
   "script": {
@@ -12,7 +12,34 @@
   "labels": "Journal window scenario_id benign-15 in outputs/lab/session/session-log.jsonl. Label rule written from the journal before any ingest, default exclude, ip_src 172.20.0.1, ip_dst 172.20.0.10.",
   "split_plan": "Lab background is evaluation only, not training, until a registered candidate says otherwise. Reported as informational held-out lab set.",
   "decision_rule": "Use as an additional benign check only if the journal window, the requests-ok count and the complete flow count agree (window 600 s single-window ingest, see benign-14 registration for why). Report flows and zero-false-positive bound with Wilson 95 %. No threshold change from this capture.",
-  "limitations": ["One stand, one web server, static files.", "Lab host is the client, not a real browser."],
+  "limitations": [
+    "One stand, one web server, static files.",
+    "Lab host is the client, not a real browser."
+  ],
   "test_loaded": false,
-  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used.",
+  "attempts": {
+    "first_launch_13_25_06Z": "interrupted after about 1.5 min; partial ETL not used; journal record added (interrupted)",
+    "second_launch_13_26_59Z": "completed: 60 of 60 requests ok, end 13:32:06Z, pcapng benign-15-20261206T132659Z.pcapng"
+  },
+  "label_rule": {
+    "path": "outputs/lab/session/r2-benign15-rules.json",
+    "sha256": "95407663012cd6f8f7861abdd5951c1b11d7501de1da3bc72acb177b1251ffd8",
+    "window_epoch": [
+      1796563619,
+      1796563926
+    ]
+  },
+  "ingest": {
+    "source_id": "real-benign-15-http-w600",
+    "window_seconds": 600.0,
+    "feature_version": 10,
+    "result": "60 benign TCP flows, 0 incomplete, 0 attack, 0 unlabelled"
+  },
+  "scoring": {
+    "script": "tools/lab/score_benign14.py",
+    "output": "outputs/lab/candidates/heldout-real-benign-15-http-w600-20261206.json",
+    "result": "v1 0 of 60, v2 0 of 60, v3 0 of 60 flagged. Wilson 95 % upper bound about 6 % with 60 flows, so this does not show FPR <= 1 %."
+  },
+  "reading": "Unlike UDP (benign-13b) and SSH (benign-14), HTTP background is not flagged by v1, v2 or v3. One protocol, one session, 60 flows: informational, not a gate result, not promotion."
 }
