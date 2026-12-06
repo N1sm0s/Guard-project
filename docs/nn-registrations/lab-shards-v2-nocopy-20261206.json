@@ -43,6 +43,15 @@
       "reason": "The registered rule rejected almost every shard for the wrong reason (legitimate repeats counted as copies). One real change was found: real-benign-14-ssh-w600 has 60 complete TCP flows in v2 against 59 in v1; the extra flow (first_seen 1796561514.2135, 33 log1p packets, 9.3 log1p bytes) is absent from v1 and is probably a flow that the copies kept open or merged in v1. This is not yet verified.",
       "criteria_on_models_changed": false,
       "recount_script": "Independent recount under the amended rule, registered before it runs: tools/lab/recount_v2_copies.py (hash in script_recount)."
+    },
+    {
+      "date_utc": "2026-12-06",
+      "made": "after the v2 rebuild and the independent recount, before any v2 experiment",
+      "shard": "real-benign-14-ssh-w600",
+      "finding": "The v1 shard was built with an older parser (parser_sha256 232b8694e3d0...); the current parser is fa4b704968dd... Its flow count is 59. The v2 shard (current parser) has 60 flows. The extra flow (first_seen 1796561514.2135, 172.20.0.1:60417 to 172.20.0.10:22, TCP) is present in the current parser with and without copy removal, and in the fixed v1 shard real-benign-14-ssh-w600-fix (60 rows).",
+      "conclusion": "The difference comes from the parser change, not from copy removal. v2 is correct for this shard.",
+      "rule": "For comparisons of v1 with v2, real-benign-14-ssh-w600 is marked superseded and excluded. Use real-benign-14-ssh-w600-fix as its v1 reference. Changes in flow count for other shards are still reported.",
+      "criteria_changed": false
     }
   ],
   "script_recount": "18fba5269b7a392822b3ce21fc7eaab366016e295d7d770d681aff88d8ef2a42",
