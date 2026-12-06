@@ -1,0 +1,47 @@
+{
+  "registration_id": "lab-mlp-candidate-v4-20261206",
+  "status": "preregistered_development_only",
+  "script_sha256": "3d8fc121c7acbc016484f2d50f54083bbca78a627cbe0e82c43d539a68c9cc91",
+  "date_utc": "2026-12-06",
+  "purpose": "Lab candidate v4: v3 protocol on background shards rebuilt with the port-reuse fix (network_packet_flows.aggregate_packets). Research only. Not promotion. Not a gate result.",
+  "reason": "Port-reuse merge found in benign-14 (06.12.2026). Background shards real-benign-09, -10, -11 and -12 contained reused client ports (6, 3, 19, 144 events) and were rebuilt as -fix shards.",
+  "script": {
+    "path": "tools/lab/train_lab_candidate_v4.py",
+    "sha256": "3d8fc121c7acbc016484f2d50f54083bbca78a627cbe0e82c43d539a68c9cc91",
+    "basis": "copy of tools/lab/train_lab_candidate_v3.py with explicit shard lists and held-out lab informational sets"
+  },
+  "ingest": {
+    "summary": "outputs/lab/candidates/rebuild-background-fix-20261206.json",
+    "script": "tools/lab/rebuild_background_fix.py",
+    "benign_counts_equal_to_original": "real-benign-09 480, real-benign-10 750, real-benign-11 2168, real-benign-12 3495"
+  },
+  "split": {
+    "threshold_calibration_background": "real-benign-10-fix (750 flows). Used only for the threshold.",
+    "held_out_test_background": ["sess-benign-08 (298 flows)", "real-benign-09-fix (480 flows)"],
+    "held_out_test_total": 778,
+    "held_out_lab_informational": ["real-benign-13b-full (480 UDP flows)", "real-benign-14-ssh-w600-fix (60 SSH flows)"],
+    "training_background": ["real-benign-11-fix", "real-benign-12-fix", "seg-198a18204f88", "seg-40a44af44b2e", "seg-8ad2c9f42a58", "seg-a3dce53a790d", "seg-a79696bafe07", "seg-bbd742974136", "seg-c148e0bdb98f", "seg-d354cafc19b9", "seg-d83f49591e1a", "seg-f2f205f2ac00", "sess-benign-06", "sess-benign-07", "sess-benign-07b"],
+    "superseded_not_used": ["real-benign-09", "real-benign-10", "real-benign-11", "real-benign-12", "real-benign-14-ssh", "real-benign-14-ssh-w600"],
+    "training_attacks": "the same 14 attack shards as v2 and v3 (none had reused ports)"
+  },
+  "epochs": 20,
+  "threshold_rule": "99.75th percentile of calibration background scores (real-benign-10-fix). Not re-tuned on the test set.",
+  "primary_metric": "false positives on the held-out test background (778 flows) at the calibrated threshold, with Wilson 95 % upper bound.",
+  "pass_rule_informational": "Gate-style bound (FPR upper bound at most 1 % with at least 381 normal flows) is stated, not applied as a promotion decision.",
+  "limitations": [
+    "No attack shard is held out from training. Attack recall is training fit, not generalisation.",
+    "Lab background only; one stand; artificial attacks.",
+    "Held-out lab sets are reported, not used for the threshold."
+  ],
+  "result": {
+    "run": "tools/lab/train_lab_candidate_v4.py run 06.12.2026; checkpoint outputs/lab/candidates/v4/lab-mlp-candidate-v4.pt; manifest outputs/lab/candidates/v4/lab-mlp-candidate-v4-manifest.json",
+    "threshold": 0.00030294142197817564,
+    "test_background_flagged": "142 of 778 (18.25 %, Wilson 95 % upper 21.12 %)",
+    "held_out_lab_informational": "real-benign-13b-full 480 of 480 flagged; real-benign-14-ssh-w600-fix 60 of 60 flagged",
+    "training_fit": "All flood, scan and r2 scan shards 1.0. real-ssh-01 and real-ssh-02 0.0 (no SSH recall).",
+    "identical_to_v3": "The weights of v4 are identical to v3 (max abs difference 0.0), and the threshold is identical. Rebuilt shards have the same benign feature sums (real-benign-10 and -11 checked). The port-reuse fix did not change the features of the 10 s-window background used for training. The checkpoint file hashes differ, the weights do not.",
+    "reading": "The fix does not change v1-v3 results on the 10 s-window background. The gate-style bound (FPR <= 1 %) is not met by v4 on its test set. Not promotion; no gate status changed."
+  },
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+}
