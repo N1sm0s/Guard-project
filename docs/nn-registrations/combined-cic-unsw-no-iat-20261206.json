@@ -1,0 +1,16 @@
+{
+  "registration_id": "combined-cic-unsw-no-iat-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Same question as combined-cic-unsw-20261206 (does adding UNSW change detection?), with the three IAT features removed because they are constructed identically per row in UNSW and add mapping noise.",
+  "script": {
+    "path": "tools/combined_cic_unsw_no_iat.py",
+    "sha256": "d36bfadc489a97d8cfa016f9e501153c89b66434fb6d8dc137c1bb16c0a43eb1",
+    "imports": "tools/combined_cic_unsw.py (3e4c44a26473dbae3a9329a8a94cee53d305bb3f8eaea64ca95291d8db87cc39), tools/transfer_cic_to_unsw.py (81323535e3c66ba106cdfc21daef897ba6a543ed5ea0825ded0692ab05becc6f)"
+  },
+  "features": "9 shared features: Flow Duration, Total Fwd Packets, Total Backward Packets, Total Length of Fwd Packets, Total Length of Bwd Packets, Fwd Packet Length Mean, Bwd Packet Length Mean, Flow Bytes/s, Flow Packets/s. Removed: Flow IAT Mean, Fwd IAT Mean, Bwd IAT Mean.",
+  "everything_else": "identical to combined-cic-unsw-20261206.json: UNSW stratified 50/50 split (seed 1907), control vs combined, CIC validation v2 and UNSW evaluation half, models, threshold rule (99.75th percentile of training benign scores).",
+  "decision_rule": "Compare with the 12-feature results. If removing the IAT features reduces the UNSW false positive rate (gradient boosting, combined setting) without losing more than 5 percentage points of CIC recall, the 9-feature set is the better working set for later development. Otherwise the 12-feature set stays. Decided before the run.",
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+}
