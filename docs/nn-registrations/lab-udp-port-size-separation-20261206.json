@@ -64,9 +64,9 @@
       ]
     }
   },
-  "run_status": "not run. Waiting for operator UAC via run_udp_sep_elevated.cmd.",
+  "run_status": "run done 2026-12-06 16:18:41Z to 16:48:48Z (v1 script, lab_udp_sep_elevated.ps1). Client: arm A 300/300 replies_ok, arm B 300/300 replies_ok. pktmon stop clean; etl2pcap ok, 12000 packets total, 0 malformed. Responder of v1 stopped manually after the run (ports free).",
   "capture_file": "udp-sep-20261206T161838Z.pcapng",
-  "scoring_status": "registered before the run finishes; not yet run",
+  "scoring_status": "scored 2026-12-06 with score_udp_sep.py (sha c0e679a4...), threshold 0.04260282784952268 (registered, matched). Arm A (5300, varied replies): 0/299 UDP flows flagged, Wilson 95% upper 1.27%. Arm B (5400, fixed 32-byte replies): 0/299 flagged, Wilson 95% upper 1.27%. Registered reading: neither flagged, so the earlier flags depended on something else (see hypotheses). Open: 299 flows for 300 exchanges per arm, not yet explained (one exchange merged or missing); check before reporting the count as final.",
   "scripts_v2_amendment": {
     "date_utc": "2026-12-06T16:30:00Z",
     "reason": "Responder is not stopped by the v1 capture script; v2 adds a stop of this run responder in the finally block. Design, arms, criteria and scoring are unchanged.",
