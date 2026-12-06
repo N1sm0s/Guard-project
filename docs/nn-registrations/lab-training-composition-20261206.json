@@ -30,7 +30,9 @@
     "Attack families are small in v2 (scan has a few thousand flows per shard group; ssh-02 has 25 flows).",
     "One attacker and one victim address; lab traffic only."
   ],
-  "script_sha256": null,
+  "script_sha256": "3f24fd06cc0c87854edd5db210623e43d922f0c72405957a981941811f351b61",
   "run_status": "not run",
-  "test_decision": "No promotion. No new lab captures. The script is to be written and its hash registered after review, before any run."
+  "test_decision": "No promotion. No new lab captures. The script is to be written and its hash registered after review, before any run.",
+  "script": "tools/lab/training_composition.py",
+  "note_on_fold": "Uses the corrected fold in tools/lab/udp53_v2_size_ablation.py (held-out family excluded from training; bug fixed in b95f54f)."
 }
