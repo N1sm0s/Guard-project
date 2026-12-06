@@ -1,0 +1,36 @@
+{
+  "registration_id": "lab-dns-sim-sizeonly-20261206",
+  "status": "preregistered_design_not_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Check the risk found in lab-udp53-size-20261206: the size-only detector may flag ordinary small DNS lookups. Use the DNS simulation capture (ordinary-name arm B and generated-name arm G) and score its flows with the size-only model. Research only.",
+  "source": {
+    "capture": "outputs/lab/session/dns-sim-20261206T170745Z.pcapng",
+    "capture_sha256": "52cabf25bbc5cb860fb6c64c306269c52e9fff8f6608ebf51b132c8b93471cac",
+    "run": "completed: done 2026-12-06T20:27:54 local, responder stop 0, 12000 packets, 0 errors",
+    "setting": "attacker 172.20.0.5 to victim 172.20.0.10, UDP 5354 (see lab-dns-sim-20261206). Lab simulation of queries; not real DNS.",
+    "arm_order": "B (300 ordinary-name queries) first, then G (300 generated-name queries), from tools/lab/dns_sim_client.py"
+  },
+  "flows": {
+    "method": "Flows are built from the capture with the same aggregator and 10 s window as the shards (ingest path, feature version 10). Every flow is given the unlabeled label, so no label rule is used.",
+    "arm_assignment": "Flows sorted by first_seen are matched one to one with DNS queries sorted by capture time. Stop if the counts differ (must be 600 and 600), or if the first 300 names do not match the ordinary pattern (two words from the fixed list joined by a hyphen, then .com or .net) or the last 300 do not match the generated pattern (lowercase letters, 8 to 16, then .com or .net)."
+  },
+  "model": {
+    "features": "the six size features only (raw columns 1, 2, 3, 8, 9, 12): no port feature, so port 5354 does not affect the score",
+    "learner": "HistGradientBoostingClassifier, boost-v1 settings (max_iter 200, learning_rate 0.1, max_leaf_nodes 31, class_weight balanced, random_state 1907)",
+    "training": "background training shards (BACKGROUND_TRAIN) plus all attack families (udp53, flood, scan, ssh) from the existing shards. No held-out family in this check.",
+    "threshold": "99.75th percentile of the scores of real-benign-10-fix (calibration, not in training)"
+  },
+  "criteria": {
+    "D1_ordinary_lookups": "Wilson 95% upper bound of the flagged rate in arm B (ordinary names) is at most 0.01. Pass means the size-only detector does not flag ordinary small DNS lookups in this simulation.",
+    "D2_generated_names": "Flagged rate in arm G (generated names) is reported with its Wilson 95% bounds. Descriptive, not a pass or fail."
+  },
+  "decision_rule": "Pass on D1: the size-only result does not flag ordinary lookups here; report it with the limitations. Fail on D1: the size-only detector flags ordinary small lookups; the earlier udp53 detection is not usable as a lab verdict, and no new lab captures are started until the features are reviewed.",
+  "limitations": [
+    "Ordinary names come from a fixed 16-word list; real browsing and real DNS answers differ.",
+    "Responses are NXDOMAIN from a simulated responder on port 5354.",
+    "One attacker and one victim address; 600 flows in total."
+  ],
+  "script_sha256": null,
+  "run_status": "not run",
+  "test_decision": "No promotion. No new lab captures. Research only."
+}
