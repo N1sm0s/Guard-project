@@ -1,0 +1,31 @@
+{
+  "registration_id": "lab-dns-sim-sld-secondary-20261206",
+  "status": "preregistered_not_scored",
+  "date_utc": "2026-12-06",
+  "purpose": "Secondary analysis of the lab DNS simulation capture (lab-dns-sim-20261206): does the normalized entropy of the second-level label separate generated-looking names from ordinary names? Research only; no model, threshold or verdict.",
+  "depends_on": "lab-dns-sim-20261206 (capture, arms B and G, label rules). This registration does not change that registration's criteria; its primary criterion C2 stays as registered.",
+  "feature": {
+    "function": "integrityguard.dns_domain_features.domain_features_sld",
+    "field": "entropy_norm",
+    "definition": "Shannon entropy of the label before the TLD, character occurrence frequencies, divided by log2(length). TLD is the last label; two-part public suffixes are not handled.",
+    "commit": "241b3a5"
+  },
+  "arms": {
+    "B_ordinary": "benign (lab simulation), 300 queries, names with a hyphen in the second-level label",
+    "G_generated": "attack (lab simulation), 300 queries, random-letter names"
+  },
+  "criteria": {
+    "S1_entropy_separation": "Median entropy_norm of the second-level label in arm G exceeds the median in arm B by at least 0.15.",
+    "S2_parsed_queries": "At least 570 of 600 queries are parsed from the capture (same count as C1 of the primary registration)."
+  },
+  "multiplicity": "Two analyses on the same capture. Both are reported; neither overrides the other. A pass on S1 alone is not a detection result.",
+  "limitations": [
+    "The second-level label of the lab names is the whole generated or ordinary word, so this test is simpler than real DGA domains.",
+    "Two-part public suffixes (co.uk and similar) are not handled; the lab names use only .com and .net."
+  ],
+  "scoring": {
+    "script": "not yet written; to be written and hash-registered before the scoring run",
+    "capture_file": "dns-sim-20261206T170745Z.pcapng (to be confirmed from the journal entry scenario dns-sim)"
+  },
+  "test_decision": "No promotion. Friday test not run (user decision 06.12.2026). Research only."
+}
