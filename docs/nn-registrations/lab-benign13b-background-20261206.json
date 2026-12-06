@@ -1,6 +1,6 @@
 {
   "registration_id": "lab-benign13b-background-20261206",
-  "status": "registered_before_ingest",
+  "status": "ingested_and_scored",
   "date_utc": "2026-12-06",
   "correction": "The capture started at 10:58:25 UTC before this registration was written. The script and client were committed (408b546) before the run. This record was written afterwards and says so. No criteria were chosen after seeing results.",
   "purpose": "More benign (background) flows for the false-positive estimate of the lab candidates. Gate v2 needs at least 381 normal flows with zero false positives to put a 1 % bound on FPR; the current check set has 298 flows.",
@@ -40,5 +40,20 @@
     "feature_version": 10,
     "out_dir": "outputs/lab/shards",
     "planned_use": "held-out background check (not training) for cross-session FPR"
+  },
+  "result": {
+    "ingested_shard": "real-benign-13b-full (480 benign UDP flows, 0 attack)",
+    "scored_by": [
+      "v1",
+      "v2",
+      "v3"
+    ],
+    "false_positives": {
+      "v1": "480 of 480",
+      "v2": "480 of 480",
+      "v3": "480 of 480"
+    },
+    "reading": "All three models flag every UDP request/response background flow as an attack. The lab attack set is UDP and TCP scan/flood heavy, so the models learned protocol and volume artefacts rather than normal-vs-attack. No threshold change is made from this result. The record is factual; no gate status changed.",
+    "score_file": "outputs/lab/candidates/heldout-benign13b-full-20261206.json"
   }
 }
