@@ -1,0 +1,21 @@
+{
+  "registration_id": "lab-udp53-v2-size-ablation-20261206",
+  "status": "preregistered_design_not_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Repeat on the copy-free v2 shards the two udp53 checks that gave the size finding on v1: M1 (per-feature AUC of udp53 attacks against background) and M2 (size-only held-out model), and the group ablation. Test whether the v1 findings survive removal of frame copies, which inflate volume features. Research only.",
+  "data": "outputs/lab/shards_v2 only (registration lab-shards-v2-nocopy-20261206 and its amendments). Training lists are filtered to shards present in v2: flood-02, scan-01, scan-02, scan-03, ssh-01 and sess-benign-07 are excluded there.",
+  "v1_reference": "lab-udp53-size-20261206: M1 AUC of total_bytes_log1p and max_direction_bytes_log1p 0.000 against background test; M2 size-only recall 1.000 with background 2/778. lab-udp53-ablation-20261206: recall 1.000 without size groups removed, 0.000 with size removed.",
+  "checks": {
+    "M1": "ROC AUC of each size feature for udp53 attack flows against sess-benign-08 and real-benign-09-fix, and against the background training shards present in v2. Descriptive.",
+    "M2": "Leave-udp53-out with the six size features only, boost-v1 settings, threshold 99.75th percentile of real-benign-10-fix. Criteria C1 (Wilson 95% lower bound of recall at least 0.50) and C2 (Wilson 95% upper bound of background false-positive rate at most 0.01), as in lab-udp53-size-20261206.",
+    "ablation": "Leave-udp53-out with destination_port_53 removed, then one group removed at a time (size, duration, direction, ports_other), same criteria C1 and C2, groups as in lab-udp53-ablation-20261206."
+  },
+  "decision_rule": "Compare with v1. If M2 and the size ablation give the same pattern as v1 (size alone sufficient; size removal drops recall to zero), the size finding survives copy removal. If not, the v1 finding depended on the copies. Either result is reported as it is; no new lab captures are started.",
+  "limitations": [
+    "Five families or background shards are missing from v2, so training differs from v1.",
+    "One attacker and one victim address; lab traffic only."
+  ],
+  "script_sha256": "c327532b58671427f459ac363527bda0afad8d83a6d066ca7944c52d9337441f",
+  "run_status": "not run",
+  "test_decision": "No promotion. No new lab captures. Research only."
+}
