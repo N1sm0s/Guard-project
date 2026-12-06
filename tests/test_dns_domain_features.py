@@ -131,3 +131,24 @@ def test_domain_features_zero_on_empty_name():
     features = domain_features("")
     assert features["length"] == 0
     assert features["entropy_bits"] == 0.0
+
+
+from integrityguard.dns_domain_features import dedupe_dns_copies  # noqa: E402
+
+
+def test_copies_with_same_id_and_name_within_window_are_dropped():
+    rows = [(10.000000, b"\x12\x34", "harbor-cloud.net"),
+            (10.000020, b"\x12\x34", "harbor-cloud.net"),
+            (10.000050, b"\x12\x34", "harbor-cloud.net")]
+    out = dedupe_dns_copies(rows)
+    assert [r["ts"] for r in out] == [10.000000]
+
+
+def test_same_name_two_seconds_later_is_a_new_query():
+    rows = [(10.0, b"\x12\x34", "a-b.com"), (12.0, b"\x12\x34", "a-b.com")]
+    assert len(dedupe_dns_copies(rows)) == 2
+
+
+def test_different_ids_are_different_queries():
+    rows = [(10.0, b"\x00\x01", "a-b.com"), (10.00001, b"\x00\x02", "a-b.com")]
+    assert len(dedupe_dns_copies(rows)) == 2

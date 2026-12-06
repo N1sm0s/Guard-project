@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT)]
-from integrityguard.dns_domain_features import dns_queries_from_capture  # noqa: E402
+from integrityguard.dns_domain_features import dns_queries_deduped_from_capture  # noqa: E402
 from integrityguard.stream_ingest import iter_stream_packets, open_capture_source  # noqa: E402
 
 REG = ROOT / "docs/nn-registrations/lab-dns-sim-20261206.json"
@@ -46,7 +46,7 @@ def main() -> int:
     if sha(Path(__file__)) != reg["scripts"]["scoring"]["sha256"]:
         raise SystemExit("scoring script differs from the registered version")
     pcap = SESSION / reg["capture_file"]
-    rows = dns_queries_from_capture(str(pcap), ports=PORTS)
+    rows = dns_queries_deduped_from_capture(str(pcap), ports=PORTS)
     ordinary = [r["features"]["entropy_bits"] for r in rows if "-" in r["name"].split(".")[0]]
     generated = [r["features"]["entropy_bits"] for r in rows if "-" not in r["name"].split(".")[0]]
     c1_count = len(rows)

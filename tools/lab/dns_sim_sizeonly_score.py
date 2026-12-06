@@ -61,6 +61,31 @@ def stop(msg: str):
     raise SystemExit("stop: " + msg)
 
 
+def query_rows(path: str) -> list:
+    """(ts, DNS ID, name) for every packet to UDP port PORT that parses as a DNS question (queries only)."""
+    from integrityguard.stream_ingest import iter_stream_packets, open_capture_source
+    from integrityguard.dns_domain_features import dns_query_name_from_frame
+
+    rows = []
+    opened = open_capture_source(path, timeout=60.0)
+    try:
+        for ts, linktype, frame, _orig in iter_stream_packets(opened.stream):
+            name = dns_query_name_from_frame(frame, linktype, ports=(PORT,))
+            if name is None:
+                continue
+            udp = 14 + (frame[14] & 0x0F) * 4
+            rows.append((float(ts), bytes(frame[udp + 8:udp + 10]), name))
+    finally:
+        opened.close()
+    return rows
+
+
+def dedup_queries(rows: list) -> list:
+    """Drop copies of the same query (library rule: same DNS ID and name within 0.5 s of the last kept copy)."""
+    from integrityguard.dns_domain_features import dedupe_dns_copies
+    return dedupe_dns_copies(rows)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--registration", type=Path, required=True)
@@ -90,7 +115,7 @@ def main(argv=None) -> int:
     if len(x) != 2 * PER_ARM:
         stop(f"flow count {len(x)} != {2 * PER_ARM}")
 
-    queries = dns_queries_from_capture(str(CAPTURE), ports=(PORT,))
+    queries = dedup_queries(query_rows(str(CAPTURE)))
     if len(queries) != 2 * PER_ARM:
         stop(f"query count {len(queries)} != {2 * PER_ARM}")
     order = np.argsort(first_seen, kind="stable")

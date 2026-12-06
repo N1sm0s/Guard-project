@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT)]
-from integrityguard.dns_domain_features import dns_queries_from_capture  # noqa: E402
+from integrityguard.dns_domain_features import dns_queries_deduped_from_capture  # noqa: E402
 
 OUT = ROOT / "outputs/lab/dns"
 
@@ -19,7 +19,7 @@ def main(paths) -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     for raw in paths:
         capture = Path(raw)
-        rows = dns_queries_from_capture(str(capture))
+        rows = dns_queries_deduped_from_capture(str(capture))
         out = OUT / f"{capture.stem}.dns.jsonl"
         with out.open("w", encoding="utf-8") as fh:
             for row in rows:

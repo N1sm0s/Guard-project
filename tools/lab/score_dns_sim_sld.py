@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT)]
-from integrityguard.dns_domain_features import dns_queries_from_capture, domain_features_sld  # noqa: E402
+from integrityguard.dns_domain_features import dns_queries_deduped_from_capture, domain_features_sld  # noqa: E402
 
 REG = ROOT / "docs/nn-registrations/lab-dns-sim-sld-secondary-20261206.json"
 SESSION = ROOT / "outputs/lab/session"
@@ -47,7 +47,7 @@ def main() -> int:
     if expected and sha(Path(__file__)) != expected:
         raise SystemExit("scoring script differs from the registered version")
     capture = SESSION / dns_sim_capture()
-    rows = dns_queries_from_capture(str(capture), ports=PORTS)
+    rows = dns_queries_deduped_from_capture(str(capture), ports=PORTS)
     arm_b = [domain_features_sld(r["name"])["entropy_norm"] for r in rows if "-" in r["name"].split(".")[-2]]
     arm_g = [domain_features_sld(r["name"])["entropy_norm"] for r in rows if "-" not in r["name"].split(".")[-2]]
     s2_passed = len(rows) >= 0.95 * (2 * SENT_PER_ARM)

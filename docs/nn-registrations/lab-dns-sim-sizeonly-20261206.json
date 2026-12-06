@@ -32,7 +32,7 @@
     "Responses are NXDOMAIN from a simulated responder on port 5354.",
     "One attacker and one victim address; 600 flows in total."
   ],
-  "script_sha256": "a37cf512cf8560000b86cc4d053b04c9835f153c6c62209baabf1642f65779de",
+  "script_sha256": "8a6b9d215e764a8c451727265348ba2681c2aeed9be30c96b8c6d1a0e7318c48",
   "run_status": "not run",
   "test_decision": "No promotion. No new lab captures. Research only.",
   "amendments_before_run": [
@@ -41,6 +41,14 @@
       "change": "Added the timing_check and word_check stop rules above to the flow matching.",
       "reason": "Matching flows to queries by order is only valid if times agree; the word check confirms the arm B names are the registered ordinary names. Both recorded before the first run.",
       "criteria_changed": false
+    },
+    {
+      "date_utc": "2026-12-06",
+      "change": "Scoring script now reads queries with copies of the same query removed (library dns_queries_deduped_from_capture, rule in dedupe_dns_copies). Scoring thresholds and criteria unchanged.",
+      "reason": "The DNS simulation capture holds about 10 copies of each packet (12000 packets = 1200 distinct frames). Without removal, query counts are 10x too high.",
+      "criteria_changed": false,
+      "script": "tools/lab/dns_sim_sizeonly_score.py",
+      "scope": "query matching uses dedupe_dns_copies; query-direction filter unchanged"
     }
   ]
 }

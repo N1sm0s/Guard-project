@@ -61,7 +61,7 @@
     },
     "scoring": {
       "path": "tools/lab/score_dns_sim.py",
-      "sha256": "4326d7c1503d7c0e04f9393fdfdc56f943b8d0f41ccd9bfaa60c943701f809bc"
+      "sha256": "54d76d4bf831d20e9911846ce0f2c022658ced3f74e622bf013ea14c318ad48e"
     }
   },
   "capture_file": null,
@@ -72,5 +72,14 @@
     "reason": "Preflight on 2026-12-06 17:06Z found UDP 5353 already bound on the victim (0.0.0.0:5353 and [::]:5353, owner not visible to the lab user; likely a system mDNS service). Port 5354 was free. The capture would have aborted at preflight.",
     "criteria_changed": false,
     "run_status": "no run happened under 5353; this amendment is made before any run."
-  }
+  },
+  "amendments_before_run": [
+    {
+      "date_utc": "2026-12-06",
+      "change": "Scoring script now reads queries with copies of the same query removed (library dns_queries_deduped_from_capture, rule in dedupe_dns_copies). Scoring thresholds and criteria unchanged.",
+      "reason": "The DNS simulation capture holds about 10 copies of each packet (12000 packets = 1200 distinct frames). Without removal, query counts are 10x too high.",
+      "criteria_changed": false,
+      "script": "tools/lab/score_dns_sim.py"
+    }
+  ]
 }

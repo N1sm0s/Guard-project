@@ -25,8 +25,17 @@
   ],
   "scoring": {
     "path": "tools/lab/score_dns_sim_sld.py",
-    "sha256": "9401eaefb6a7e85593f8b050b6f78ded19b613bf53154e5b8a8cb941e911ada9",
+    "sha256": "c00339e4a98974fad18e8c10bfee25a33f1dc9241be6d5a463137e93c1dd1b36",
     "status": "registered before scoring; not run"
   },
-  "test_decision": "No promotion. Friday test not run (user decision 06.12.2026). Research only."
+  "test_decision": "No promotion. Friday test not run (user decision 06.12.2026). Research only.",
+  "amendments_before_run": [
+    {
+      "date_utc": "2026-12-06",
+      "change": "Scoring script now reads queries with copies of the same query removed (library dns_queries_deduped_from_capture, rule in dedupe_dns_copies). Scoring thresholds and criteria unchanged.",
+      "reason": "The DNS simulation capture holds about 10 copies of each packet (12000 packets = 1200 distinct frames). Without removal, query counts are 10x too high.",
+      "criteria_changed": false,
+      "script": "tools/lab/score_dns_sim_sld.py"
+    }
+  ]
 }

@@ -138,3 +138,37 @@ def domain_features(name: str) -> dict:
         "letter_digit_transitions": transitions,
         "longest_consonant_run": longest,
     }
+
+
+def dedupe_dns_copies(rows, window_s: float = 0.5) -> list:
+    """Remove copies of the same DNS query from (ts, dns_id, name) rows, in capture order.
+
+    Captures hold several copies of each packet with microsecond time differences. A row is a copy when the
+    same DNS ID and name were kept less than `window_s` seconds earlier; repeated queries are spaced further apart.
+    """
+    last, kept = {}, []
+    for ts, dns_id, name in rows:
+        key = (dns_id, name)
+        if key in last and ts - last[key] < window_s:
+            continue
+        last[key] = ts
+        kept.append({"ts": ts, "name": name})
+    return kept
+
+
+def dns_queries_deduped_from_capture(path: str, ports=(53,)) -> list:
+    """Like dns_queries_from_capture, with copies of the same query removed (see dedupe_dns_copies)."""
+    from .stream_ingest import iter_stream_packets, open_capture_source
+
+    rows = []
+    opened = open_capture_source(path, timeout=60.0)
+    try:
+        for ts, linktype, frame, _orig in iter_stream_packets(opened.stream):
+            name = dns_query_name_from_frame(frame, linktype, ports=ports)
+            if name:
+                udp = 14 + (frame[14] & 0x0F) * 4
+                rows.append((float(ts), bytes(frame[udp + 8:udp + 10]), name))
+    finally:
+        opened.close()
+    return [{"ts": r["ts"], "name": r["name"], "features": domain_features(r["name"])}
+            for r in dedupe_dns_copies(rows)]
