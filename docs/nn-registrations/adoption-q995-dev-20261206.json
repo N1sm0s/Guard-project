@@ -1,0 +1,22 @@
+{
+  "registration_id": "adoption-q995-dev-20261206",
+  "status": "development_adoption_only",
+  "date_utc": "2026-12-06",
+  "decision": "Adopt q = 0.995 (threshold = 99.5th percentile of TRAINING benign scores) as the working operating point for the CIC-only gradient-boosting development model. Development use only. Not a release decision and not a promotion.",
+  "basis": [
+    "docs/nn-registrations/threshold-grid-gb-20261206.json: selection rule (largest CIC validation v2 recall with FPR <= 0.5%) gives q = 0.995 for the CIC-only setting.",
+    "docs/nn-registrations/unsw-only-indomain-20261206.json: per-source in-domain reference, q = 0.995 on UNSW-only training, evaluated on the UNSW evaluation half: recall 84.3%, FPR 1.26%."
+  ],
+  "known_failures": [
+    "FPR on the UNSW in-domain evaluation half is 1.26%, above the gate v2 limit of 1%, at q = 0.995.",
+    "Cross-source results (CIC-trained, UNSW evaluated) show higher FPR on UNSW normal traffic; see combined-cic-unsw-20261206.json.",
+    "Rare families (Fuzzers 31.5%, Shellcode 40.7% recall in-domain) are weak."
+  ],
+  "not_done": [
+    "No gate evaluation has been run on this model.",
+    "Friday test is not to be run (user decision 06.12.2026). Thursday is not used.",
+    "Target-network labelled data (gate item 6) not collected; lab attacks wait for monitoring to end and for a direct command."
+  ],
+  "test_loaded": false,
+  "promotion_eligible": false
+}
