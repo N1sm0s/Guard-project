@@ -1,6 +1,6 @@
 {
   "registration_id": "lab-benign16-mixed-background-20261206",
-  "status": "ingested_and_scored_informational",
+  "status": "ingested_scored_clean_informational",
   "date_utc": "2026-12-06",
   "purpose": "Independent lab background set for the false-positive check. The earlier background sets (benign-13b UDP, benign-14 SSH, benign-15 HTTP) were too small (60-480 flows) and did not give the 381-flow bound per protocol. Research only. Not promotion. Not a gate result.",
   "script": {
@@ -63,5 +63,16 @@
     "tcp": "22 of 800 flagged by v1-v4"
   },
   "finding": "All 22 flagged TCP flows coincide with the 22 SSH attempts killed by the 15 s limit (each flagged flow starts within 20 s of a logged kill; median 14 s). The models flag aborted connections, not normal logins. Those 22 are not normal behaviour, so the benign label on them is questionable. With them excluded, TCP flagged is 0 of 778 (computed from the same scores, not a new run).",
-  "decision": "Needs a user decision: keep the 22 killed attempts as benign (label rule as written) or exclude them from the benign set. No threshold change. Not a gate result."
+  "decision": "Needs a user decision: keep the 22 killed attempts as benign (label rule as written) or exclude them from the benign set. No threshold change. Not a gate result.",
+  "decision_made": {
+    "user": "Yes: the 22 killed SSH attempts are excluded from the benign set (user decision 06.12.2026).",
+    "clean_rule": {
+      "path": "outputs/lab/session/r2-benign16-clean-20261206.json",
+      "sha256": "e8f235c11c2218c1cddedf1bbdd446849d1c3c007955700828f257031ed67665",
+      "method": "22 SSH TCP flows with duration 14.9-15.0 s excluded by exact start second (time_from int(first_seen), time_to +1), placed before the benign rules. Exactly 22 flows excluded (checked)."
+    },
+    "clean_shard": "real-benign-16-mixed-clean-w3600 (1692 benign: UDP 914, TCP 778; 22 excluded)",
+    "clean_scored": "outputs/lab/candidates/heldout-real-benign-16-mixed-clean-w3600-20261206.json",
+    "clean_result": "v1-v4: UDP 914 of 914 flagged; TCP 0 of 778 flagged. Overall v1-v3 914 of 1692 flagged. Per protocol: outputs/lab/candidates/benign16-clean-by-protocol-20261206.json"
+  }
 }
