@@ -54,21 +54,22 @@
       "launcher_sha256": "42679182a908bf00a1f65fb9305b5b4027604283629048f665fb60eebce920e3"
     }
   },
-  "run_status": "run1 failed and stopped (see run1). run2 not run; waiting for operator UAC.",
+  "run_status": "run1 invalid (stopped manually at 15:22:16Z; main script recorded it as clean because of the stop-check bug). run2 not run; waiting for operator UAC.",
   "run1": {
     "result": "failed (invalid for this design)",
     "start_utc": "2026-12-06T15:08:34Z",
     "capture": "udp-heldout-20261206T150831Z.etl (not converted)",
     "cause": "The responder on 172.20.0.10:5400 never started. The start command used pgrep -f '[u]dp_heldout_responder.py' and matched the shell that ran the same command, so nohup was skipped. The preflight checked SSH only. Client exchanges received no replies, so the run is a one-way UDP set, not the registered request/response design.",
-    "action": "Stopped with stop_udp_heldout_elevated.cmd (UAC, operator). Journal entry failed via the main script's abort block. The run is not used as a result."
+    "action": "The stop launcher ran at 15:22:16Z (manual stop of this run's capture, client killed). The main script then read pktmon's not-running message with exit code 0, did not treat it as a failed stop, wrote the end journal entry, converted the file, and finished at 15:22:18Z. This is a script bug (stop check). Run 1 is recorded as invalid, not used as a result.",
+    "cause_addendum": "Client ended at 15:22:16Z because the stop launcher killed it; the earlier 'ended early' question is resolved."
   },
   "run2": {
     "script": "tools/lab/lab_udp_heldout_v2_elevated.ps1",
-    "script_sha256": "a0018013a6a5cd2713549a11f39fc43e43c3bb804b19dc2b80b476bb2d1d7e3e",
+    "script_sha256": "8fd2cda928c0fca1a9f1b779491a324944d0849dcfd34e968483d7d91e16a348",
     "launcher": "tools/lab/run_udp_heldout_v2_elevated.cmd",
     "launcher_sha256": "a3948ded8f38f0257387519ce6875040f84ef405a735dd3b1fa641fdc5db815a",
     "launcher_ps1_sha256": "5a0f8baf211d23675410e1c3450e2193e562c4b00f73e1664b4d1c1a5fe320a3",
-    "change": "Responder started with nohup, checked with ss -lun for port 5400 before capture; abort before capture start if not listening. Progress file udp-heldout-v2-run.txt. Design, client, responder, split and criteria unchanged.",
+    "change": "Responder started with nohup, checked with ss -lun for port 5400 before capture; abort before capture start if not listening. Progress file udp-heldout-v2-run.txt. Design, client, responder, split and criteria unchanged. Amendment before any run: the stop check now also fails when pktmon reports not running (exit code 0), the bug that let run 1 pass as a clean stop.",
     "status": "registered, not run"
   }
 }

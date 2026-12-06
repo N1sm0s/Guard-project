@@ -68,7 +68,7 @@ try {
     $stopCode = $LASTEXITCODE
     $afterStop = Get-PktmonSessionEtlPath (& $script:PktmonSessionExe status 2>&1 | Out-String)
     Log ("pktmon stop: " + $stopOut.Trim() + " exit " + $stopCode)
-    if ($stopCode -ne 0 -or $afterStop) { throw "Could not verify a clean stop for this run's capture." }
+    if ($stopCode -ne 0 -or $afterStop -or ($stopOut -match '(?i)не запущен|not running')) { throw "Could not verify a clean stop for this run's capture." }
     $end = Utc
     pktmon filter remove 2>&1 | Out-Null
     pktmon etl2pcap $etl --out $pcap 2>&1 | Out-String | ForEach-Object { Log ("etl2pcap: " + $_.Trim()) }
