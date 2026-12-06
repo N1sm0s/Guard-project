@@ -30,7 +30,8 @@
     "Each later experiment on the lab data must state whether it uses v1 or v2, and must be registered separately on v2 before it runs.",
     "Families and classes that lose a shard in v2 (flood: flood-02; scan: scan-01, scan-02, scan-03; ssh: ssh-01; sess-benign-07) cannot be evaluated on v2 as they were in v1. Any v2 experiment must state this."
   ],
-  "script_sha256": null,
+  "script_sha256": "b4a0a9fd989db3463f36add746d24ad739ec7cb8ab8ab4f334dc2202303de5c4",
   "run_status": "not run",
-  "test_decision": "No promotion. Research only."
+  "test_decision": "No promotion. Research only.",
+  "script": "tools/lab/rebuild_shards_v2.py"
 }
