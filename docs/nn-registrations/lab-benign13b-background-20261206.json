@@ -1,12 +1,18 @@
 {
   "registration_id": "lab-benign13b-background-20261206",
-  "status": "registered_after_run_started",
+  "status": "registered_before_ingest",
   "date_utc": "2026-12-06",
   "correction": "The capture started at 10:58:25 UTC before this registration was written. The script and client were committed (408b546) before the run. This record was written afterwards and says so. No criteria were chosen after seeing results.",
   "purpose": "More benign (background) flows for the false-positive estimate of the lab candidates. Gate v2 needs at least 381 normal flows with zero false positives to put a 1 % bound on FPR; the current check set has 298 flows.",
   "scripts": {
-    "capture": {"path": "tools/lab/lab_benign13b_elevated.ps1", "sha256": "fd2c8a0d34d9fcc13d29fd234a92e7e49052e49ba08fafcf50a7c1f17c706737"},
-    "client": {"path": "tools/lab/udp_request_client.py", "sha256": "8453fefc9ee92e92989318f5380758972efac3f77990cbee53ac24aa1b279321"}
+    "capture": {
+      "path": "tools/lab/lab_benign13b_elevated.ps1",
+      "sha256": "fd2c8a0d34d9fcc13d29fd234a92e7e49052e49ba08fafcf50a7c1f17c706737"
+    },
+    "client": {
+      "path": "tools/lab/udp_request_client.py",
+      "sha256": "8453fefc9ee92e92989318f5380758972efac3f77990cbee53ac24aa1b279321"
+    }
   },
   "scenario": "UDP request/response (DNS-like lookups), attacker 172.20.0.5 to victim 172.20.0.10 port 5300, 1800 s client run, responder on the victim as pavel2.",
   "labels": "Journal windows in outputs/lab/session/session-log.jsonl (scenario benign-13b, start_utc to end_utc). Label rule to be written from the journal, default exclude, before any ingest.",
@@ -17,5 +23,22 @@
   ],
   "decision_rule": "Use as an additional benign check only if the journal window and the packet/flow counts agree. Report flows and zero-false-positive bound with Wilson 95 %. No threshold change from this capture.",
   "test_loaded": false,
-  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used.",
+  "run": {
+    "start_utc": "2026-12-06T11:40:28Z",
+    "end_utc": "2026-12-06T12:10:36Z",
+    "udp_replies": 1200,
+    "capture": "outputs/lab/session/benign-13b-20261206T114028Z.pcapng",
+    "note": "The earlier 06.12 attempts (105825Z, 112922Z) had 0 replies; their captures are not used. The responder was not running then (copy step added later)."
+  },
+  "label_rule": {
+    "path": "outputs/lab/session/r2-benign13b-rules.json",
+    "sha256": "0cb00dff235b36cac8a803c505281ca836089183929262dcdaf2681c913e4b36"
+  },
+  "ingest": {
+    "source_id": "real-benign-13b-full",
+    "feature_version": 10,
+    "out_dir": "outputs/lab/shards",
+    "planned_use": "held-out background check (not training) for cross-session FPR"
+  }
 }
