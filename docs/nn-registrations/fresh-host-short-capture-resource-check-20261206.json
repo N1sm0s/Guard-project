@@ -1,0 +1,36 @@
+{
+  "registration_id": "fresh-host-short-capture-resource-check-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "decision_source": "User decision 06.12.2026, option 3: record the short capture as a resource check now; run the full 48-hour capture later.",
+  "purpose": "Record what the interrupted v2.1 capture on this host shows: captured time, segment outcomes and the NIC-vs-sensor check so far. This does NOT close gate item 9 (resource and latency under load), and it does not provide labelled data for gate item 6.",
+  "script": {
+    "path": "tools/lab/fresh_host_capture_v2_elevated.ps1",
+    "stop_mechanism": "A file named STOP in outputs/lab/fresh_host ends the loop after the current segment is ingested. Created 06.12.2026 ~12:59."
+  },
+  "budget": {
+    "rule": "Capture budget is 48 h of measured pktmon capture time, stored in outputs/lab/fresh_host/active-seconds.txt. Wall-clock time and waiting do not count.",
+    "active_seconds_before_stop": 146729.7,
+    "budget_seconds": 172800,
+    "remaining_seconds": 26070.3
+  },
+  "observed_so_far": {
+    "segments_v21_ok": 8,
+    "segments_v21_unlabeled_rows_total": 2144,
+    "attack_rows_v21": 0,
+    "benign_rows_v21": 0,
+    "note": "Segment 9 was in progress at STOP and is to be ingested before the loop exits. Final numbers are recorded after the run ends, not here."
+  },
+  "nic_check": {
+    "status": "not run in this registration",
+    "reason": "Requires the finished capture and a live NIC counter comparison (gate item 8)."
+  },
+  "not_claimed": [
+    "No resource measurement (CPU, memory, queue) was taken by the capture script; it measures time only.",
+    "No labelled target-network data; lab attacks were not run.",
+    "Gate items 6, 8 and 9 are not closed by this record."
+  ],
+  "resume": "Delete outputs/lab/fresh_host/STOP and run tools/lab/fresh_host_capture_v2_elevated.ps1 elevated; the budget continues from active-seconds.txt.",
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+}
