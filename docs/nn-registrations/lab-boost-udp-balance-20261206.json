@@ -1,0 +1,40 @@
+{
+  "registration_id": "lab-boost-udp-balance-20261206",
+  "status": "run_informational",
+  "date_utc": "2026-12-06",
+  "purpose": "Diagnose the UDP false positives seen by all models: cap the UDP attack share of the training attacks to the UDP normal share, then re-score. Research only. Not promotion. Not a gate result.",
+  "script": {
+    "path": "tools/lab/boost_udp_balance_candidate.py",
+    "sha256": "31a4dabb86740bc421c428d59e636e7066865d9f80fde9059b672496d0737c0c",
+    "basis": "tools/lab/boost_lab_candidate.py with only the UDP attack rows capped"
+  },
+  "change_from_registered_boost": "UDP rows of the 14 training attack shards capped to 3248 in total (random sample, seed 1907). Total UDP attack rows before cap: 160135 (sess-udp-03 108213, seg-68b743878383 37997, seg-96dc621453ef 8566, real-flood-03 5359... counted by script). All other training, learner, calibration, threshold and test sets identical to lab-boost-candidate-20261206.",
+  "split": {
+    "threshold_calibration": "real-benign-10-fix",
+    "test_background": [
+      "sess-benign-08",
+      "real-benign-09-fix"
+    ],
+    "held_out_lab_informational": [
+      "real-benign-16-mixed-clean-w3600",
+      "real-benign-13b-full",
+      "real-benign-14-ssh-w600-fix"
+    ]
+  },
+  "primary_metric": "UDP false positives on real-benign-16-mixed-clean-w3600 (914 UDP flows) and test background false positives (778 flows), at the calibrated threshold.",
+  "pass_rule_informational": "Compared with lab-boost-candidate-20261206 (UDP 899/914, test 2/778). Gate-style bound (FPR <= 1 % with at least 381 normal flows per protocol) stated, not applied.",
+  "limitations": [
+    "Lab only; one stand; artificial attacks.",
+    "Cap is a single value chosen from the training background UDP count; no tuning on the test sets."
+  ],
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used.",
+  "result": {
+    "manifest": "outputs/lab/candidates/boost-udp-balance-v1/boost-udp-balance-v1-manifest.json",
+    "training": "19415 rows: 13690 attack (3248 UDP + 10442 other), 5725 background. Before cap: 170577 attack.",
+    "threshold": 0.4171789536920782,
+    "test_background": "3 of 778 flagged (0.39 %, Wilson 95 % upper 1.13 %). Previous boosting: 2 of 778.",
+    "clean_benign16": "TCP 0 of 778. UDP 914 of 914 flagged. Previous boosting: UDP 899 of 914.",
+    "held_out_informational": "real-benign-13b-full UDP 480 of 480 flagged (previous 120 of 480). real-benign-14-ssh-w600-fix 0 of 60."
+  },
+  "reading": "Hypothesis refuted. Balancing the UDP attack share to the UDP normal share did not reduce UDP false positives; they rose to 914/914 and 480/480. So the UDP flags are not caused by attack-class prevalence in training. The model treats the lab UDP normal traffic as close to the UDP attack shards on the features it uses. Next candidates: (a) check which features separate UDP normal from sess-udp-03 (per-feature comparison, no training); (b) examine the UDP background itself (request/response sizes and timing); (c) a new UDP background capture with varied parameters, which needs UAC by the user. Not promotion; the gate bound is not met on UDP."
+}
