@@ -37,6 +37,7 @@ Log ("ports before start: " + $busy)
 if ($busy -ne "ports_free") { Log "abort: 5354 already in use on the victim, no capture started"; Stop-Transcript | Out-Null; exit 1 }
 & scp -i $key -o BatchMode=yes (Join-Path $PSScriptRoot "udp_families_responder.py") pavel2@172.20.0.10:/tmp/udp_families_responder.py 2>&1 | Out-String | ForEach-Object { Log ("copy responder: " + $_.Trim()) }
 & scp -i $key -o BatchMode=yes (Join-Path $PSScriptRoot "udp_families_client.py") pavel@172.20.0.5:/tmp/udp_families_client.py 2>&1 | Out-String | ForEach-Object { Log ("copy client: " + $_.Trim()) }
+& scp -i $key -o BatchMode=yes (Join-Path $PSScriptRoot "udp_families_start_responder.sh") pavel2@172.20.0.10:/tmp/udp_families_start_responder.sh 2>&1 | Out-String | ForEach-Object { Log ("copy responder helper: " + $_.Trim()) }
 
 foreach ($fam in $families) {
     $id = $fam.id
@@ -46,10 +47,9 @@ foreach ($fam in $families) {
     if ((Test-Path $pcap) -or (Test-Path $etl)) { Log ("refusing to overwrite existing capture for " + $id); continue }
     $activity = "UDP family " + $fam.text + " from 172.20.0.5 to 172.20.0.10 port 5354, lab only"
 
-    $remoteStart = "pkill -f '[u]dp_families_responder.py'; nohup python3 /tmp/udp_families_responder.py " + $fam.mode + " >/tmp/udp_families_responder.log 2>&1 & sleep 2; ss -lun | grep -q ':5354 ' && echo listening_5354 || echo NOT_listening_5354"
-    (& ssh -i $key -o BatchMode=yes pavel2@172.20.0.10 $remoteStart 2>&1 | Out-String) | ForEach-Object { Log ("responder " + $id + " " + $fam.mode + ": " + $_.Trim()) }
-    $listen = (Get-Content -LiteralPath $progress -Tail 1 -Encoding utf8)
-    if ($listen -notmatch 'listening_5354') { Log ("abort " + $id + ": responder not listening on 5354"); continue }
+    $respOut = (& ssh -i $key -o BatchMode=yes pavel2@172.20.0.10 ("bash /tmp/udp_families_start_responder.sh " + $fam.mode) 2>&1 | Out-String).Trim()
+    Log ("responder " + $id + " " + $fam.mode + ": " + $respOut)
+    if ($respOut -notmatch '(?m)^listening_5354\s*$') { Log ("abort " + $id + ": responder not listening on 5354"); continue }
 
     pktmon filter remove 2>&1 | Out-Null
     pktmon filter add udpfam5354 -i 172.20.0.10 -p 5354 2>&1 | Out-String | ForEach-Object { Log ("filter: " + $_.Trim()) }
@@ -102,3 +102,6 @@ foreach ($fam in $families) {
 }
 Log ("done " + (Get-Date -Format o))
 Stop-Transcript | Out-Null
+Write-Host ""
+Write-Host "Finished. Progress file: $progress"
+if ($Host.Name -eq 'ConsoleHost') { [void](Read-Host "Press Enter to close this window") }
