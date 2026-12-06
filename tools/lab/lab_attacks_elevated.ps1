@@ -10,6 +10,7 @@ $root = "F:\New\integrityguard"
 . (Join-Path $PSScriptRoot 'pktmon_session.ps1')
 Assert-PktmonStopped
 $dir = Join-Path $root "outputs\lab\session"
+$runStamp = (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ")
 $key = Join-Path $env:USERPROFILE ".ssh\ig_lab"
 $progress = Join-Path $dir "attacks-run.txt"
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
@@ -45,8 +46,9 @@ foreach ($sc in $scenarios) {
                attacker_mac = $attackerMac; victim_ip = "172.20.0.10"; tool = $sc.tool; operator = "pavel";
                activity = $sc.activity; status = "open-before-start" }
     Log ("start " + $sc.id + " " + $start)
-    $etl = Join-Path $dir ($sc.id + ".etl")
-    $pcap = Join-Path $dir ($sc.id + ".pcapng")
+    # Unique per run: earlier runs overwrote captures that existing shards were built from.
+    $etl = Join-Path $dir ($sc.id + "-" + $runStamp + ".etl")
+    $pcap = Join-Path $dir ($sc.id + "-" + $runStamp + ".pcapng")
     Remove-Item $etl, $pcap -ErrorAction SilentlyContinue
     Assert-PktmonStopped
     pktmon start --capture --comp all --file-name $etl 2>&1 | Out-String | ForEach-Object { Log ("pktmon start: " + $_.Trim()) }
