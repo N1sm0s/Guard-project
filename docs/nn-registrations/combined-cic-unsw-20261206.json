@@ -1,0 +1,29 @@
+{
+  "registration_id": "combined-cic-unsw-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Does adding UNSW-NB15 training data help detection? Combined training versus a CIC-only control, same 12 shared features. Research only; not a gate result; not the Friday test.",
+  "script": {
+    "path": "tools/combined_cic_unsw.py",
+    "sha256": "3e4c44a26473dbae3a9329a8a94cee53d305bb3f8eaea64ca95291d8db87cc39",
+    "imports": "tools/transfer_cic_to_unsw.py (81323535e3c66ba106cdfc21daef897ba6a543ed5ea0825ded0692ab05becc6f), tools/cicids2017_baselines.py (aefbe2fb40a29157bf3cfa5203e31808f94d7a734d2147b76a477a5d0239d9f4), tools/cicids2017_baselines_v2.py (ef48ed825152c51e9677484071ae1046cdddf9d35dfe37e3fc463c41aff67cbd), tools/cicids2017_nn_v2.py (fba79b680c49f3da9e200ec259cbd68fe4ad43210e132bd3cb559cfe6b06497f)"
+  },
+  "external_dataset": "UNSW-NB15 training CSV, sha256 bec7dd5ec88dc2a0ccc7a07879d338395ed7421750f675fd0339e07dfe0648fa (see transfer-cic-to-unsw-20261206.json)",
+  "unsw_split": {
+    "rule": "stratified random 50/50 inside each attack_cat, numpy default_rng seed 1907",
+    "why": "The file is not shuffled: the first half is mostly Normal and all Generic rows (40,000) lie in the second half. A row-order split would confound category with position, so it is not used.",
+    "train": "UNSW training half",
+    "eval": "UNSW evaluation half (never trained on)"
+  },
+  "cic_split": "v2: training rows (Monday, Tuesday, Wednesday 0-50%) for training; Wednesday 50-100% for evaluation",
+  "features": "the same 12 shared features as transfer-cic-to-unsw-20261206.json (approximate mapping)",
+  "settings": {
+    "control": "CIC training rows only",
+    "combined": "CIC training rows plus UNSW training half"
+  },
+  "models": ["gradient_boosting (v1 settings, seed 1907)", "mlp_128_64 (v2 settings, 8 epochs, seed 1907)"],
+  "threshold": "99.75th percentile of each model's TRAINING benign scores (CIC BENIGN plus UNSW Normal in the combined setting)",
+  "decision_rule": "Read the combined setting against the control on both evaluations (CIC validation v2 and UNSW evaluation half), per model, with Wilson intervals. No pass/fail: it says whether adding UNSW changes detection on each dataset. Any later change needs a new registration.",
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+}
