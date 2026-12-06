@@ -41,3 +41,55 @@ def test_output_is_finite_and_same_length():
     out = bag_features(x, bag_ids=bags, responder_ports=ports)
     assert out.shape == (50, 2 + 2 * 33)
     assert np.isfinite(out).all()
+
+
+from integrityguard.window_pair_features import (  # noqa: E402
+    feature_matrix_with_bags,
+    overall_decision,
+    p1_passes,
+    p3_passes,
+    pair_bag_key,
+    threshold_for_calibration,
+)
+
+
+def test_pair_key_ignores_direction_and_keeps_window_and_protocol():
+    a = {"protocol": "udp", "originator_ip": "172.20.0.5", "responder_ip": "172.20.0.10"}
+    b = {"protocol": "udp", "originator_ip": "172.20.0.10", "responder_ip": "172.20.0.5"}
+    assert pair_bag_key(a, 3) == pair_bag_key(b, 3)
+    assert pair_bag_key(a, 3) != pair_bag_key(a, 4)
+    tcp = dict(a, protocol="tcp")
+    assert pair_bag_key(a, 3) != pair_bag_key(tcp, 3)
+
+
+def test_feature_matrix_appends_bag_columns_to_kept_features():
+    kept = np.array([[1.0, 2.0], [3.0, 4.0]])
+    keys = [("w", "udp", "a", "b"), ("w", "udp", "a", "b")]
+    out = feature_matrix_with_bags(kept, keys, [53, 5300])
+    # 2 base + (2 + 2*2) bag columns
+    assert out.shape == (2, 2 + 2 + 2 * 2)
+    assert np.allclose(out[:, :2], kept)
+    assert out[0, 2] == 2  # bag size
+
+
+def test_threshold_is_99_75th_percentile():
+    scores = np.linspace(0.0, 1.0, 10001)
+    assert np.isclose(threshold_for_calibration(scores), 0.9975)
+
+
+def test_p1_passes_only_at_or_below_one_percent():
+    assert p1_passes(10, 1000) is True      # exactly 1.0%
+    assert p1_passes(11, 1000) is False
+    assert p1_passes(0, 0) is False          # no data is not a pass
+
+
+def test_p3_passes_when_not_above_baseline():
+    assert p3_passes(0, 0) is True
+    assert p3_passes(1, 0) is False
+    assert p3_passes(0, 2) is True
+
+
+def test_overall_requires_both_p1_and_p3():
+    assert overall_decision(True, True) == "pass"
+    assert overall_decision(True, False) == "fail"
+    assert overall_decision(False, True) == "fail"

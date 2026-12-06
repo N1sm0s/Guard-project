@@ -37,7 +37,11 @@
     "The threshold rule and the learner are unchanged from boost-v1; only the features differ.",
     "No labelled real-world benign traffic; the result says nothing about production false positives."
   ],
-  "scripts": {},
+  "scripts": {
+    "window_pair_score": "0c90dfc93f4f51ef4e1bfa80996997af9bc000ebc8c0bd3e104a409000312208",
+    "window_pair_features_library": "38717af645b15402adc3b77acb5d31a33b6ab8bdd7f0e093b8223f0373286574",
+    "note": "hash of tools/lab/window_pair_score.py as committed; library commit is the one containing these hashes"
+  },
   "run_status": "not run",
   "test_decision": "No promotion. Friday test not run (user decision 06.12.2026). Research only.",
   "amendment_before_run": {
