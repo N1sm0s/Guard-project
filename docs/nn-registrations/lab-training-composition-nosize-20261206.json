@@ -12,6 +12,14 @@
     "no_flood_effect_without_size": "T1 and T3 both low: the udp53 detection without size features does not work in this lab data."
   },
   "script_sha256": "f61e38c0b259e990d76f8baaf2dbf304f70364f46c839db0937cdff19ec43e09",
-  "run_status": "not run",
-  "test_decision": "No promotion. No new lab captures. Research only."
+  "run_status": "run",
+  "test_decision": "No promotion. No new lab captures. Research only.",
+  "result": {
+    "result_file": "outputs/lab/candidates/training-composition-nosize-v1/training-composition-nosize-v1-result.json",
+    "T1_all": "recall 0.000, background 5/778, fails C1 and C2",
+    "T2_no_scan": "recall 0.000, background 5/778, fails",
+    "T3_no_flood": "recall 0.000, background 5/778, fails",
+    "T4_no_ssh": "recall 0.615, background 60/778, fails C2",
+    "decision": "Without the size features, udp53 held-out detection fails in every composition that matters (T1, T2, T3). The flood dependence seen with size features is therefore part of a size-based signal: without size, no composition detects udp53 reliably. Under the registered rule: the detection relied on size features."
+  }
 }

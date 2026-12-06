@@ -56,3 +56,6 @@ Criteria and decisions are in each file. Nothing here promotes a model. Friday t
 
 ## Update 2026-12-06: training composition
 - lab-training-composition-20261206 run on v2: udp53 held-out recall depends on the flood family (flood-03). Without flood the recall is 0.000; without scan it stays 0.615. T5 (no attacks) is invalid as a reference.
+
+## Update 2026-12-06: composition without size
+- lab-training-composition-nosize-20261206: without size features udp53 held-out recall is 0.000 in T1, T2 and T3. The udp53 detection relies on size features; the flood dependence is part of that signal. No composition detects udp53 without size in this lab data.
