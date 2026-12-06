@@ -1,0 +1,17 @@
+{
+  "registration_id": "cicids2017-nn-v2-25ep-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "hypothesis": "The MLP on split v2 is under-trained: training loss was still falling at epoch 8 (0.054).",
+  "change": "epochs 8 -> 25. Nothing else changes (architecture, optimiser, batch, loss weights, features, split, threshold rule, seed).",
+  "decision_rule": "If validation recall rises by at least 5 percentage points with FPR still at or below 0.5%, the 25-epoch setting is taken as the MLP setting for later development. Otherwise the 8-epoch setting stays. Decided now, before the run.",
+  "script": {
+    "path": "tools/cicids2017_nn_v2_25ep.py",
+    "sha256": "4b36a70ce5e85667ef788dd5ea012c691321287ec655123cc90a8f8403ab71ba",
+    "imports": "tools/cicids2017_nn_v2.py (fba79b680c49f3da9e200ec259cbd68fe4ad43210e132bd3cb559cfe6b06497f), which imports tools/cicids2017_baselines.py and tools/cicids2017_baselines_v2.py"
+  },
+  "split": "v2: train Monday + Tuesday + Wednesday rows 0-50%; validation Wednesday rows 50-100%",
+  "reference_result_8_epochs": {"recall": 0.5803, "fpr": 0.00104, "auc": 0.9149},
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026)."
+}
