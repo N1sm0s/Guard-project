@@ -64,6 +64,25 @@ def dns_query_name_from_frame(frame: bytes, linktype: int):
     return parse_dns_question_name(frame[udp + 8:])
 
 
+def dns_queries_from_capture(path: str) -> list:
+    """Read every DNS query in a pcap/pcapng file. Read-only: the capture is not changed.
+
+    Returns [{"ts": float, "name": str, "features": dict}, ...] in capture order.
+    """
+    from .stream_ingest import iter_stream_packets, open_capture_source
+
+    rows = []
+    opened = open_capture_source(path, timeout=60.0)
+    try:
+        for ts, linktype, frame, _orig in iter_stream_packets(opened.stream):
+            name = dns_query_name_from_frame(frame, linktype)
+            if name:
+                rows.append({"ts": float(ts), "name": name, "features": domain_features(name)})
+    finally:
+        opened.close()
+    return rows
+
+
 def domain_features(name: str) -> dict:
     """Shape of the leftmost label of a domain name (the part a DGA generates).
 

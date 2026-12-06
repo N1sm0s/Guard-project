@@ -56,6 +56,27 @@ def test_dns_query_name_from_frame_reads_udp_port_53_only():
     assert dns_query_name_from_frame(frame, 101) is None  # not Ethernet linktype
 
 
+def _classic_pcap(path, frames):
+    out = struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 1)
+    for sec, frame in frames:
+        out += struct.pack("<IIII", sec, 0, len(frame), len(frame)) + frame
+    path.write_bytes(out)
+
+
+def test_dns_queries_from_capture_reads_names_with_timestamps(tmp_path):
+    from integrityguard.dns_domain_features import dns_queries_from_capture
+    capture = tmp_path / "dns.pcap"
+    _classic_pcap(capture, [
+        (100, _ethernet_ipv4_udp(_dns_query(["xj3k9sd", "example", "com"]))),
+        (101, _ethernet_ipv4_udp(_dns_query(["example", "org"]), dst_port=5300)),  # not DNS
+        (102, _ethernet_ipv4_udp(_dns_query(["google", "com"]))),
+    ])
+    rows = dns_queries_from_capture(str(capture))
+    assert [r["name"] for r in rows] == ["xj3k9sd.example.com", "google.com"]
+    assert rows[0]["ts"] == 100.0
+    assert rows[0]["features"]["length"] == 7
+
+
 def test_domain_features_entropy_and_ratios():
     features = domain_features("abcd.example.com")
     assert math.isclose(features["entropy_bits"], 2.0, rel_tol=1e-9)  # "abcd": 4 distinct equiprobable symbols
