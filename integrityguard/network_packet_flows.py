@@ -238,6 +238,7 @@ def aggregate_packets(packet_source, *, capture_end_timestamp: float | None = No
     the single aggregation used by live Pktmon segments and offline ingestion.
     """
     flows = OrderedDict()
+    generations: dict = {}
     counts = {"packets": 0, "parsed": 0, "non_ip_frames": 0,
               "unsupported_or_truncated": 0,
               "flow_limit_reached": False}
@@ -255,7 +256,16 @@ def aggregate_packets(packet_source, *, capture_end_timestamp: float | None = No
             protocol, source, destination, ip_bytes, tcp_flags = decoded
             endpoint_a, endpoint_b = sorted((source, destination))
             key = (protocol, endpoint_a, endpoint_b)
-            flow = flows.get(key)
+            generation = generations.get(key, 0)
+            # A new SYN on a 5-tuple whose flow already closed (FIN or RST) is a new connection
+            # with a reused client port, not more packets of the old one (benign-14, 06.12.2026).
+            if (protocol == "tcp" and tcp_flags & 0x02 and not tcp_flags & 0x10):
+                previous = flows.get(key + (generation,))
+                if previous is not None and previous["saw_fin_or_rst"]:
+                    generation += 1
+                    generations[key] = generation
+            flow_key = key + (generation,)
+            flow = flows.get(flow_key)
             if flow is None:
                 if len(flows) >= _MAX_FLOWS:
                     counts["flow_limit_reached"] = True
@@ -272,7 +282,7 @@ def aggregate_packets(packet_source, *, capture_end_timestamp: float | None = No
                         "saw_fin_or_rst": False, "originator_non_syn_packets": 0,
                         "pkt_size_sum": 0, "pkt_size_sumsq": 0,
                         "pkt_size_min": None, "pkt_size_max": 0, "small_packets": 0}
-                flows[key] = flow
+                flows[flow_key] = flow
             direction = "a" if source == endpoint_a else "b"
             if (source == (flow["originator_ip"], flow["originator_port"])
                     and not (protocol == "tcp" and tcp_flags & 0x02)):

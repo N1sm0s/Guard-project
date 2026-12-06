@@ -1,0 +1,91 @@
+{
+  "registration_id": "lab-benign14-ssh-background-20261206",
+  "status": "ingested_and_scored_informational",
+  "date_utc": "2026-12-06",
+  "purpose": "SSH background (successful logins, ordinary commands, idle periods) for the false-positive check of the lab candidates. The UDP background of benign-13b gave 480/480 false positives for v1, v2 and v3; this adds a different protocol. Research only. Not promotion. Not a gate result.",
+  "script": {
+    "path": "tools/lab/lab_benign14_elevated.ps1",
+    "sha256": "29c1786c670f745f0e9315c684ff1ea66a160e9535a481d852aa5e502d639c67",
+    "changes_before_run": "Unique file names per run (run stamp) and refuse-to-overwrite guard. Traffic filter (pktmon filter benign14: IP 172.20.0.10, port 22). Circular 512 MB log, default mode. Whole capture in try/finally: on any failure after pktmon start, the abort block stops only this run's capture (path match), removes the filter and journals status failed. Added after the first attempt 06.12.2026 12:29Z was stopped by the operator (see first_attempt)."
+  },
+  "second_attempt": {
+    "start_utc": "2026-12-06T12:39:36Z",
+    "outcome": "Failed at the start check, before any stop. pktmon multi-file mode reported the file name with a %d placeholder, so Assert-PktmonOwned could not match the expected path and the capture was left running (no stop issued). Operator to issue pktmon stop and pktmon filter remove. multi-file mode removed from the script. Operator stopped the capture manually at about 12:47:51Z. pktmon wrote the file as benign-14-20261206T123936Z1.etl (35 KB, partial, not converted, not used). The abort block then compared the exact name and would not have matched it; it now matches on the run stamp."
+  },
+  "first_attempt": {
+    "start_utc": "2026-12-06T12:29:26Z",
+    "outcome": "Stopped by the operator (pktmon stop at 12:38:56Z) before the 60 sessions finished. The file size shown during the run (about 400 MB) was the preallocated size, not written data: the ETL was 29.6 MB at stop. Overwrite of the start of the capture was therefore not shown to happen; the filter and multi-file mode are kept as a precaution and to cut unrelated host traffic. Partial ETL kept as benign-14-20261206T122926Z.etl, not converted and not used for training; its journal window is recorded as interrupted."
+  },
+  "scenario": "60 SSH logins from the Windows lab host 172.20.0.1 to the victim 172.20.0.10 as pavel2 (key ig_lab), each running 'uptime' and sleeping 4 s, one login every about 7 s. Expected about 7 minutes.",
+  "labels": "Journal window scenario_id benign-14 in outputs/lab/session/session-log.jsonl (start_utc to end_utc). Label rule to be written from the journal, default exclude, before any ingest.",
+  "decision_rule": "Ingest only if the journal window, the sessions-ok count and the flow count agree. Report flows and zero-false-positive bound with Wilson 95 %. No threshold change from this capture.",
+  "limitations": [
+    "Lab host is the source, not the attacker VM; the label rule must use host IP 172.20.0.1 and the victim IP.",
+    "One session type (SSH logins). Not a general normal-traffic sample.",
+    "Not used for training until the ingest and a rule are registered."
+  ],
+  "third_attempt": {
+    "start_utc": "2026-12-06T12:49:28Z",
+    "end_utc": "2026-12-06T12:56:43Z",
+    "outcome": "Completed. sessions ok 60 of 60. pktmon stop exit 0. pcapng outputs/lab/session/benign-14-20261206T124928Z.pcapng: 33926 packets, 79 dropped by the driver (about 0.2 %). Capture file name matched this run's stamp; no suffix."
+  },
+  "label_rule": {
+    "path": "outputs/lab/session/r2-benign14-rules.json",
+    "sha256": "53746f3aa754a3e997d24e5b32371aadca87f6dc79571ffc12c4ea0a6b345136",
+    "rule": "label benign for ip_src 172.20.0.1 and ip_dst 172.20.0.10 inside the journal window 1796561368-1796561803 (12:49:28-12:56:43 UTC); default exclude"
+  },
+  "ingest": {
+    "source_id": "real-benign-14-ssh",
+    "feature_version": 10,
+    "result": "36 benign TCP flows; 48 incomplete flows excluded; 0 attack; 0 unlabelled; 0 feature errors. 36 is below the 50-per-class warning of tools/lab/check_shard_counts.py."
+  },
+  "scoring": {
+    "script": "tools/lab/score_benign14.py",
+    "output": "outputs/lab/candidates/heldout-benign14-ssh-20261206.json",
+    "result": "v1: 0 of 36 flagged. v2: 36 of 36 flagged. v3: 36 of 36 flagged. Each model at its own threshold, no threshold change."
+  },
+  "flow_split_analysis": {
+    "finding": "The ingest default window is 10 s (integrityguard/stream_ingest.py DEFAULT_WINDOW_SECONDS). SSH flows last about 4 s and are cut at window edges; each fragment without FIN/RST is excluded as incomplete. Whole-capture aggregation (integrityguard/network_packet_flows.aggregate_capture) gives 59 complete TCP flows on port 22; the 10 s ingest gave 36.",
+    "checks_in_scratch": "10 s window: 43 windows, 84 flows, 48 incomplete, 36 benign. 60 s window: 8 windows, 64 flows, 8 incomplete, 56 benign. One 600 s window: 1 window, 59 flows, 0 incomplete, 59 benign.",
+    "second_ingest": {
+      "source_id": "real-benign-14-ssh-w600",
+      "window_seconds": 600.0,
+      "feature_version": 10,
+      "label_rule": "outputs/lab/session/r2-benign14-rules.json (same rule, sha 53746f3a…5136)",
+      "reason": "One window covers the whole 7-minute capture, so no flow is split. Registered before the run. The 10 s shard real-benign-14-ssh stays as it is and is not used for scoring. Other shards keep the 10 s default; the window used must be stated with every shard that is compared."
+    }
+  },
+  "second_ingest_result": {
+    "shard": "real-benign-14-ssh-w600",
+    "counts": "59 benign TCP flows, 0 incomplete, 0 attack, 0 unlabelled",
+    "scored": "outputs/lab/candidates/heldout-real-benign-14-ssh-w600-20261206.json",
+    "result": "v1: 1 of 59 flagged (1.7 %). v2: 59 of 59 flagged. v3: 59 of 59 flagged. Each model at its own threshold."
+  },
+  "missing_session_explained": {
+    "finding": "60 SSH connections were made. The capture holds 60 SYN/RST pairs on port 22, but only 59 distinct client ports. Client port 60417 was used twice: SYN 74.66 s and RST 78.78 s; SYN 146.21 s and RST 150.33 s (offsets from 12:49:28Z). The flow aggregator (integrityguard/network_packet_flows.py) keys flows on the 5-tuple only and merged both connections into one flow: 1124 packets, 75.67 s, one record. So the 60th session is inside a merged flow, not missing.",
+    "effect": "The merged flow is counted once and its features mix two sessions. The same merge can happen in live Pktmon segments and in every shard built from reused ports.",
+    "proposed_fix": "Start a new flow when a SYN arrives on a 5-tuple whose previous flow already saw FIN or RST. Needs a failing test first (integrityguard/ rule). Changes features of other shards too, so it needs a decision and a re-run of the evaluations that use them."
+  },
+  "aggregator_fix": {
+    "change": "integrityguard/network_packet_flows.py aggregate_packets: a SYN without ACK on a 5-tuple whose current flow already saw FIN or RST starts a new flow (generation counter in the flow key).",
+    "tests": "tests/test_packet_flow_port_reuse.py (3 tests; 2 failed before the fix, all pass after). Full suite: 306 passed, 11 skipped.",
+    "benign14_reshard": {
+      "shard": "real-benign-14-ssh-w600-fix (window 600 s, feature_version 10, label rule as above)",
+      "counts": "60 benign TCP flows, 0 incomplete, 0 attack, 0 unlabelled. Matches 60 SSH sessions.",
+      "scored": "outputs/lab/candidates/heldout-real-benign-14-ssh-w600-fix-20261206.json",
+      "result": "v1: 0 of 60 flagged. v2: 60 of 60 flagged. v3: 60 of 60 flagged. The earlier merged shard had 1 flag for v1 on the merged flow."
+    },
+    "other_shards_with_port_reuse": {
+      "method": "Count of reused client-port connections per shard source capture (scan of SYN after FIN/RST on the same 5-tuple). Scan is not a shard rebuild.",
+      "found": "real-benign-09: 6. real-benign-10: 3 (calibration shard for v3). Other shards with readable sources: 0. real-benign-11, real-benign-12, real-benign-13b-full and sess-udp-03 could not be read by the quick scan (format error); not checked. real-flood-02 source missing.",
+      "decision_pending": "Whether to rebuild real-benign-09 and real-benign-10 and re-train. Changes the training background and the calibration threshold of v2 and v3, so it needs a new registered candidate, not a silent edit."
+    }
+  },
+  "decision": {
+    "rule_check": "Sessions (60 ok) and complete flows (59 with the one-window ingest) differ by one session. The count check is close but not exact; one session is not accounted for in the flow table (not yet explained). Flow counts with the 10 s window (36 complete, 48 split fragments) were an ingest artefact and are not used.",
+    "reading": "v1 and v2/v3 disagree on this SSH background. v2 and v3 were trained on the three r2 scan shards, v1 was not. Not a promotion input; no gate status changed.",
+    "limitation": "Reason for the 48 incomplete flows not yet established (possible capture cut at stop, or short-lived SSH connections with no close seen)."
+  },
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+}
