@@ -16,8 +16,8 @@
     },
     "elevated_launcher": {
       "path": "tools/lab/lab_udp_families_elevated.ps1",
-      "sha256": "f2d32c8a6904466dd36401654a5f48a47b56803a7e17fd673e7b6360fd838e81",
-      "note": "Fixed after the first run aborted at the responder step (responder never started; no capture). Responder start now runs a helper script on the victim and the launcher checks its output lines. Parse-checked; rerun needs user UAC."
+      "sha256": "4e014c86985e2158f9bab4c005a6411132c0c863d2d70d8c113b464f17d59df3",
+      "note": "Adds optional -Only <families> for re-running families after an interrupted run (run 20261206T183534Z stopped during F3; F1 and F2 complete). Parse-checked; rerun needs user UAC."
     },
     "responder_start_helper": {
       "path": "tools/lab/udp_families_start_responder.sh",
@@ -30,6 +30,6 @@
   "not_yet": [
     "any capture; the elevated launcher must be started by the user with UAC"
   ],
-  "run_status": "not run; first launcher attempt aborted before any capture (responder not started)",
+  "run_status": "run 20261206T183534Z: F1 and F2 complete (300/300 queries); stopped during F3 (no client run, no pktmon stop); F3 and BENIGN to be re-run with -Only",
   "test_decision": "No promotion. Research only."
 }

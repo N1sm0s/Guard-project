@@ -4,6 +4,8 @@
 # Lab subnet only. Synthetic names; no external hosts. Same safety pattern as the DNS simulation launcher: preflight SSH,
 # port free before start, listener check, try/finally abort, stop check, responder stopped after each family, progress file.
 # Run by the user in an elevated PowerShell (UAC is confirmed by the user, not by the assistant).
+# Optional -Only F3 (or -Only F3,BENIGN) runs only the listed families, for re-running after an interrupted run.
+param([string[]]$Only = @())
 $ErrorActionPreference = "Continue"
 $root = "F:\New\integrityguard"
 . (Join-Path $PSScriptRoot 'pktmon_session.ps1')
@@ -41,6 +43,7 @@ if ($busy -ne "ports_free") { Log "abort: 5354 already in use on the victim, no 
 
 foreach ($fam in $families) {
     $id = $fam.id
+    if ($Only.Count -gt 0 -and -not ($Only -contains $id)) { continue }
     $famStamp = $runStamp + "-" + $id
     $etl = Join-Path $dir ("udp-fam-" + $famStamp + ".etl")
     $pcap = Join-Path $dir ("udp-fam-" + $famStamp + ".pcapng")
