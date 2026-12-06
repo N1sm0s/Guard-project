@@ -1,0 +1,20 @@
+{
+  "registration_id": "lab-benign16-mixed-background-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Independent lab background set for the false-positive check. The earlier background sets (benign-13b UDP, benign-14 SSH, benign-15 HTTP) were too small (60-480 flows) and did not give the 381-flow bound per protocol. Research only. Not promotion. Not a gate result.",
+  "script": {
+    "path": "tools/lab/lab_benign16_mixed_elevated.ps1",
+    "sha256": "0bc3da4d6e335ef85a51383730c17f0b416603ad1e86d210e4a6bbea112fcc5e"
+  },
+  "scenario": {
+    "udp": "UDP request/response (DNS-like) from attacker VM 172.20.0.5 to 172.20.0.10:5300, responder pavel2, client 1260 s, concurrent.",
+    "http": "400 GET requests from host 172.20.0.1 to 172.20.0.10:8080, random index/small/medium, 1.4 s spacing, phase 1.",
+    "ssh": "400 SSH logins from host 172.20.0.1 to pavel2@172.20.0.10, 'hostname' only, 1.5 s spacing, phase 2 (after HTTP)."
+  },
+  "labels": "Journal record scenario_id benign-16 with phases (UDP whole run; HTTP and SSH in disjoint time phases because label rules cannot match ports). Label rule to be written from the journal before ingest, default exclude: udp (protocol udp, ip_src 172.20.0.5), http and ssh (protocol tcp, ip_src 172.20.0.1, disjoint time windows).",
+  "decision_rule": "Use as the independent benign set only if per protocol the complete flow count reaches at least 381 and the journal phases, request counts and flow counts agree. Report flows and Wilson 95 % bounds per protocol. No threshold change from this capture.",
+  "limitations": ["One stand, one victim, lab traffic only.", "Phases separate HTTP and SSH in time, so the rule relies on the journal windows."],
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+}
