@@ -1,0 +1,40 @@
+{
+  "registration_id": "lab-boost-no-bytes-per-pkt-20261206",
+  "status": "run_informational",
+  "date_utc": "2026-12-06",
+  "purpose": "Ablation: remove bytes_per_pkt_log1p (the feature that separates lab UDP attack from lab UDP normal on the tie-break) from the boosting candidate, to see whether UDP false positives depend on it. Research only. Not promotion. Not a gate result.",
+  "script": {
+    "path": "tools/lab/boost_no_bytes_per_pkt_candidate.py",
+    "sha256": "336fa77683d9e4ee0e3857c8f9493d62b0bde778ba907c88545a2eef6ef8e718",
+    "basis": "tools/lab/boost_no_port53_candidate.py with bytes_per_pkt_log1p (raw column 8; kept column 8) removed instead of destination_port_53"
+  },
+  "change_from_registered_boost": "One feature removed (bytes_per_pkt_log1p). destination_port_53 kept. Training attacks uncapped, same background, calibration, threshold rule, test and held-out sets as the registered boosting candidate.",
+  "split": {
+    "threshold_calibration": "real-benign-10-fix",
+    "test_background": [
+      "sess-benign-08",
+      "real-benign-09-fix"
+    ],
+    "held_out_lab_informational": [
+      "real-benign-16-mixed-clean-w3600",
+      "real-benign-13b-full",
+      "real-benign-14-ssh-w600-fix"
+    ]
+  },
+  "primary_metric": "UDP false positives on real-benign-16-mixed-clean-w3600 (914 UDP flows) and real-benign-13b-full (480 UDP flows); test background false positives (778 flows).",
+  "reference_results": "Registered boosting: test 2/778; benign-16 UDP 899/914; benign-13b 120/480. Ablation is compared against these, not against any gate.",
+  "limitations": [
+    "Lab only; one stand; artificial attacks.",
+    "Removing one feature may move the errors to another feature; the result is read only as a dependency test."
+  ],
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used.",
+  "result": {
+    "manifest": "outputs/lab/candidates/boost-no-bytes-per-pkt-v1/boost-no-port53-v1-manifest.json",
+    "manifest_note": "The manifest file is named boost-no-port53-v1-manifest.json and its kind field reads boost_no_port53_manifest because the script was copied from the port-53 ablation. The script hash is registered and was not changed after the run.",
+    "threshold": 0.0426499649166406,
+    "test_background": "3 of 778 flagged (0.39 %, Wilson 95 % upper 1.13 %). Registered boosting: 2 of 778.",
+    "clean_benign16": "TCP 280 of 778 flagged (registered boosting: 0 of 778). UDP 899 of 914 flagged (unchanged).",
+    "held_out_informational": "real-benign-13b-full UDP 120 of 480 (unchanged). real-benign-14-ssh-w600-fix 0 of 60 (unchanged)."
+  },
+  "reading": "Removing bytes_per_pkt_log1p leaves the UDP false positives unchanged (899/914, 120/480), so the UDP errors do not depend on it. It was, however, the feature that kept lab TCP normal flows out of the attack region: without it, 280 of 778 clean benign-16 TCP flows are flagged. So bytes_per_pkt_log1p is a TCP discriminator, and UDP still has no identified cause: port 53 and bytes_per_pkt are both ruled out as the operative UDP signal. Not promotion; the gate bound is not met on UDP and this ablation makes TCP worse."
+}
