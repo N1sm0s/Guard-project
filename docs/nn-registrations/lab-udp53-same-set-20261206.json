@@ -1,0 +1,16 @@
+{
+  "registration_id": "lab-udp53-same-set-20261206",
+  "status": "preregistered_design_not_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Separate the effect of frame-copy removal from the effect of missing shards. The v2 run (lab-udp53-v2-size-ablation-20261206) compared v1 with full training lists against v2 with fewer shards. This run uses the identical shard set on both folders.",
+  "shard_set": "All shards present in outputs/lab/shards_v2 (39 shards). v1 is restricted to the same names. Excluded from both: real-flood-02, real-scan-01, real-scan-02, real-scan-03, real-ssh-01, sess-benign-07.",
+  "checks": "On each folder, with the same lists: M2 (size-only, leave-udp53-out) and the group ablation (none, size, duration, direction, ports_other), same criteria C1 (recall lower bound at least 0.50) and C2 (background false-positive upper bound at most 0.01) and same settings as lab-udp53-v2-size-ablation-20261206.",
+  "decision_rule": "The difference between the v1 and v2 results on this identical set is the effect of copy removal (and of the rebuild). Report it as it is. A difference in the size ablation supports the claim that the v1 size finding depended on frame copies. No difference means the earlier v2 difference came from the missing shards.",
+  "limitations": [
+    "The identical set is smaller than v1 and lacks the flood and most scan and ssh families, so detection results are for this subset only.",
+    "One attacker and one victim address; lab traffic only."
+  ],
+  "script_sha256": "43146f72b4f5f7f506a349eee8af9472bac3958166eaff2bc6cdf91ef6393ffe",
+  "run_status": "not run",
+  "test_decision": "No promotion. No new lab captures. Research only."
+}
