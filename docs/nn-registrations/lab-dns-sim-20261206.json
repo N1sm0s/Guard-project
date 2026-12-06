@@ -1,0 +1,69 @@
+{
+  "registration_id": "lab-dns-sim-20261206",
+  "status": "preregistered_scripts_ready_not_run",
+  "date_utc": "2026-12-06",
+  "purpose": "End-to-end check that DNS queries are captured, parsed and described, and that generated-looking names differ from ordinary names on lexical features. This is not a detection verdict and changes no model, threshold or feature version.",
+  "setting": {
+    "attacker": "172.20.0.5 (user pavel), client sends DNS-format queries over UDP",
+    "victim": "172.20.0.10 (user pavel2), responder answers every query with NXDOMAIN",
+    "port": "UDP 5353. Port 53 cannot be bound by the victim user without a password (sudo needs one), so the lab uses 5353, which carries the same DNS message format.",
+    "lab_only": true
+  },
+  "arms": {
+    "B_ordinary": {
+      "label": "benign",
+      "queries": 300,
+      "names": "two ordinary words joined by a hyphen, then .com or .net; words from a fixed list; seed 1907",
+      "note": "Lab simulation of ordinary names, not real user browsing."
+    },
+    "G_generated": {
+      "label": "attack (lab simulation)",
+      "queries": 300,
+      "names": "random lowercase letters, length 8 to 16, then .com or .net; seed 1907",
+      "note": "Stand-in for generated (DGA-like) names. Not a real malware family."
+    }
+  },
+  "timing": "one query every 2 s, arms run one after the other: about 20 min",
+  "criteria": {
+    "C1_capture_completeness": "DNS queries parsed from the capture are at least 95% of the 600 queries sent (570 or more). Measured by dns_queries_from_capture with ports (53, 5353).",
+    "C2_entropy_separation": "Median Shannon entropy (bits) of the leftmost label in arm G exceeds arm B by at least 0.5 bits.",
+    "C3_scope": "All simulated traffic has source 172.20.0.5 and destination 172.20.0.10 (lab subnet only). Checked on the capture file."
+  },
+  "primary_criterion": "C2",
+  "reference": "tools/lab/score_dns_sim.py (to be written and registered before the run). Lexical features: integrityguard/dns_domain_features.py domain_features. Literature: arXiv 2003.05703 (26 lexical features, random forest) for the feature family; not used as a threshold source.",
+  "limitations": [
+    "Two arms only; the generated names are random letters, not a real DGA family.",
+    "Labels are simulation labels, so the result does not measure detection of real malware.",
+    "Responder answers NXDOMAIN to everything; no real resolver behaviour.",
+    "Port 5353 instead of 53 is a lab constraint. The parser treats 5353 as DNS only when told to (ports argument)."
+  ],
+  "test_decision": "No promotion. Friday test not run (user decision 06.12.2026). Results are research only.",
+  "scripts": {
+    "elevated_capture": {
+      "path": "tools/lab/lab_dns_sim_elevated.ps1",
+      "sha256": "4fd7d5580f7024573b51bfe60f09f68baa701bb5dd9432b21ddf268e73495363"
+    },
+    "launcher_ps1": {
+      "path": "tools/lab/run_dns_sim_elevated.ps1",
+      "sha256": "0af7d34e9045f2a31594a733f7c3c767781b2ddb524d0467abc00331370799ef"
+    },
+    "launcher_cmd": {
+      "path": "tools/lab/run_dns_sim_elevated.cmd",
+      "sha256": "04149c0f758cc4323a36eae684e77027e465b9d2d769e84e73de917bd60702c2"
+    },
+    "responder_victim": {
+      "path": "tools/lab/dns_sim_responder.py",
+      "sha256": "538bf7e6a17ec74ea3a35d2c8a107fde5371e6420b0b1cdf9706e4a80cb315bd"
+    },
+    "client_attacker": {
+      "path": "tools/lab/dns_sim_client.py",
+      "sha256": "d01778a135f1f317d4a9a76167736b549037037dd612d671aab52dca4a48d101"
+    },
+    "scoring": {
+      "path": "tools/lab/score_dns_sim.py",
+      "sha256": "e7bbc5c333cadc85b69a50ce2c49d776b30ccbee8d4e93cf9653f9c336ece40f"
+    }
+  },
+  "capture_file": null,
+  "run_status": "not run"
+}

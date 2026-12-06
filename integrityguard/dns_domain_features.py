@@ -48,8 +48,11 @@ def parse_dns_question_name(payload: bytes):
     return ".".join(labels).lower()
 
 
-def dns_query_name_from_frame(frame: bytes, linktype: int):
-    """Query name of a DNS query (UDP destination port 53) in an Ethernet/IPv4 frame, else None."""
+def dns_query_name_from_frame(frame: bytes, linktype: int, ports=(53,)):
+    """Query name of a DNS query (UDP destination port in `ports`) in an Ethernet/IPv4 frame, else None.
+
+    Port 53 is the default. Lab simulations use 5353 because the victim cannot bind 53 without a password.
+    """
     if linktype != 1 or frame is None or len(frame) < 42:
         return None
     if frame[12:14] != b"\x08\x00" or frame[23] != 17:
@@ -59,12 +62,12 @@ def dns_query_name_from_frame(frame: bytes, linktype: int):
     if len(frame) < udp + 8:
         return None
     dst_port = int.from_bytes(frame[udp + 2:udp + 4], "big")
-    if dst_port != 53:
+    if dst_port not in ports:
         return None
     return parse_dns_question_name(frame[udp + 8:])
 
 
-def dns_queries_from_capture(path: str) -> list:
+def dns_queries_from_capture(path: str, ports=(53,)) -> list:
     """Read every DNS query in a pcap/pcapng file. Read-only: the capture is not changed.
 
     Returns [{"ts": float, "name": str, "features": dict}, ...] in capture order.
@@ -75,7 +78,7 @@ def dns_queries_from_capture(path: str) -> list:
     opened = open_capture_source(path, timeout=60.0)
     try:
         for ts, linktype, frame, _orig in iter_stream_packets(opened.stream):
-            name = dns_query_name_from_frame(frame, linktype)
+            name = dns_query_name_from_frame(frame, linktype, ports=ports)
             if name:
                 rows.append({"ts": float(ts), "name": name, "features": domain_features(name)})
     finally:

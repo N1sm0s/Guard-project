@@ -77,6 +77,21 @@ def test_dns_queries_from_capture_reads_names_with_timestamps(tmp_path):
     assert rows[0]["features"]["length"] == 7
 
 
+def test_dns_query_name_from_frame_accepts_extra_lab_port():
+    frame = _ethernet_ipv4_udp(_dns_query(["xj3k9sd", "example", "com"]), dst_port=5353)
+    assert dns_query_name_from_frame(frame, 1) is None  # default: port 53 only
+    assert dns_query_name_from_frame(frame, 1, ports=(53, 5353)) == "xj3k9sd.example.com"
+
+
+def test_dns_queries_from_capture_accepts_ports(tmp_path):
+    from integrityguard.dns_domain_features import dns_queries_from_capture
+    capture = tmp_path / "dns5353.pcap"
+    _classic_pcap(capture, [(7, _ethernet_ipv4_udp(_dns_query(["abc", "example", "com"]), dst_port=5353))])
+    assert dns_queries_from_capture(str(capture)) == []
+    rows = dns_queries_from_capture(str(capture), ports=(53, 5353))
+    assert [r["name"] for r in rows] == ["abc.example.com"]
+
+
 def test_domain_features_entropy_and_ratios():
     features = domain_features("abcd.example.com")
     assert math.isclose(features["entropy_bits"], 2.0, rel_tol=1e-9)  # "abcd": 4 distinct equiprobable symbols
