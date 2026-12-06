@@ -1,0 +1,33 @@
+{
+  "registration_id": "lab-mlp-candidate-v2-20261206",
+  "status": "preregistered_development_only",
+  "date_utc": "2026-12-06",
+  "script_sha256": "5f7a251f8bf1b9e12712f07db76dd56d92121b5847770a939349a40a3108c137",
+  "purpose": "Lab neural-network candidate v2: v1 data plus the three labelled scan captures of the 06.12.2026 re-run. Research only. Not loaded by the application. Not promotion. Not a gate result.",
+  "script": {
+    "path": "tools/lab/train_lab_candidate_v2.py",
+    "sha256": "5f7a251f8bf1b9e12712f07db76dd56d92121b5847770a939349a40a3108c137",
+    "imports": "tools/loco_ctu13_diagnostic.py (training arithmetic reused; no edits to that file)"
+  },
+  "training_attack_shards": [
+    "sess-udp-03", "seg-68b743878383", "seg-96dc621453ef", "real-flood-02", "real-flood-03",
+    "real-scan-01", "real-scan-02", "real-scan-03", "real-scan-04", "real-ssh-01", "real-ssh-02",
+    "real-scan-01-r2", "real-scan-02-r2", "real-scan-03-r2"
+  ],
+  "training_background_shards": "All lab shards with attack = 0 and benign > 0, except the calibration shard and the check shard (same rule as v1). Selected by the script at run time and written to the manifest.",
+  "calibration_shard": "real-benign-10",
+  "check_shard": "sess-benign-08",
+  "threshold_rule": "99.75th percentile of calibration background scores (not used in training). Same as v1.",
+  "epochs": 20,
+  "label_source_r2": "outputs/lab/session/r2-scan-rules.json: operator journal windows (session-log.jsonl), attacker MAC 00:15:5d:00:7e:05, victim 172.20.0.10. Default exclude.",
+  "limitations": [
+    "scan-03-r2 yields only 5 attack flows; weak support for that family.",
+    "Lab data only, one stand, artificial attacks.",
+    "Training-fit recall is not generalisation.",
+    "flood-02 and ssh-01 of the 06.12.2026 run were not converted or used in v2."
+  ],
+  "overwrite_note": "The 06.12.2026 re-runs wrote to the same file names as earlier lab captures (scan-01..03, ssh-01). The v12 shards keep their own features and were not changed. The current scan files are copied to *-r2.pcapng and used by v2.",
+  "test_loaded": false,
+  "promotion_eligible": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+}
