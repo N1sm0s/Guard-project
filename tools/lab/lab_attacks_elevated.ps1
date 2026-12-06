@@ -1,7 +1,11 @@
+param([string[]]$Only = @())
 # Elevated: realistic lab attack scenarios from IG-Attacker against IG-Victim (172.20.0.10), inside the isolated lab.
 # Tools: nmap (SYN scan, slow timing scan, version probe), SSH connection attempts that fail authentication,
 # low-rate SYN flood. Each scenario: journal entry before start, capture all components, run, stop, convert.
 $ErrorActionPreference = "Continue"
+# pktmon prints UTF-8; decode its output as UTF-8 so the log is readable (the elevated console default garbled it).
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$OutputEncoding = [Text.Encoding]::UTF8
 $root = "F:\New\integrityguard"
 . (Join-Path $PSScriptRoot 'pktmon_session.ps1')
 Assert-PktmonStopped
@@ -33,6 +37,8 @@ $scenarios = @(
        cmd = "sudo timeout 60 hping3 -S -p 80 -i u20000 172.20.0.10 >/dev/null 2>&1; echo done" }
 )
 
+$Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+if ($Only.Count -gt 0) { $scenarios = @($scenarios | Where-Object { $Only -contains $_.id }) }
 foreach ($sc in $scenarios) {
     $start = Utc
     Journal @{ scenario_id = $sc.id; label = $sc.label; lab_subnet = "172.20.0.0/24"; start_utc = $start; end_utc = $start;
