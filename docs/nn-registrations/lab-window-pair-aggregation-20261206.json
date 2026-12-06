@@ -1,6 +1,6 @@
 {
   "registration_id": "lab-window-pair-aggregation-20261206",
-  "status": "preregistered_design_not_run",
+  "status": "preregistered_design_amended_not_run",
   "date_utc": "2026-12-06",
   "purpose": "Test whether per-window host-pair context (flows of the same protocol between the same two addresses in the same 3600 s window) reduces UDP false positives on clean lab traffic without losing attack recall. Research only: no promotion, no change to the app or to the registered boost-v1 candidate.",
   "background": "Registered boost-v1 (outputs/lab/candidates/boost-v1) flags 914/914 clean UDP flows on benign-16 and 120/480 on benign-13b. Per-flow features cannot tell a single lab UDP exchange from an attack flow. Sources: Hindy et al. (arXiv 2103.04208) bundles of flows; Pevny and Dedic (arXiv 2002.04059) multiple-instance aggregation with mean and max.",
@@ -39,5 +39,13 @@
   ],
   "scripts": {},
   "run_status": "not run",
-  "test_decision": "No promotion. Friday test not run (user decision 06.12.2026). Research only."
+  "test_decision": "No promotion. Friday test not run (user decision 06.12.2026). Research only.",
+  "amendment_before_run": {
+    "date_utc": "2026-12-06",
+    "change": "Exclude real-flood-02 from the training attack shards and from any attack test set, for both the new model and the boost-v1 baseline. Baseline is retrained on the same reduced training set before comparison.",
+    "reason": "Source capture outputs/lab/session/flood-02.pcapng (named in the shard manifest) is missing. outputs/lab/session/flood-02.etl exists; its conversion to pcapng gives SHA-256 e68c762a... and 105554044 bytes, not the recorded 7d1c303f... and 62635380 bytes. The precondition (rebuild from the registered capture with the same hash) fails for this shard.",
+    "criteria_changed": false,
+    "threshold_rule_changed": false,
+    "run_status": "no run has happened; amendment recorded before any run"
+  }
 }
