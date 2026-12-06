@@ -1,0 +1,31 @@
+{
+  "registration_id": "lab-udp53-no-port-20261206",
+  "status": "preregistered_design_not_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Check whether the held-out udp53 result (leave-one-family-out, lab-family-holdout-20261206: recall 1.000) survives when the destination-port-53 feature is removed from training and from the test. If recall stays high, the detector transfers beyond the port feature. If it falls, the earlier result relied on port 53. Research only.",
+  "data": "Existing shards in outputs/lab/shards, read as stored, as in lab-family-holdout-20261206.",
+  "split": {
+    "held_out_family": "udp53: sess-udp-03, seg-68b743878383, seg-96dc621453ef",
+    "training": "the other families (flood, scan, ssh) plus the background training shards (BACKGROUND_TRAIN, unchanged)",
+    "removed_feature": "destination_port_53 (raw column 25), removed from all shards in training, calibration, held-out attacks and background test",
+    "calibration": "real-benign-10-fix, threshold = 99.75th percentile, not in training",
+    "background_test": [
+      "sess-benign-08",
+      "real-benign-09-fix"
+    ]
+  },
+  "learner": "HistGradientBoostingClassifier, boost-v1 settings (max_iter 200, learning_rate 0.1, max_leaf_nodes 31, class_weight balanced, random_state 1907), 32 kept base features",
+  "criteria": {
+    "C1_recall": "Wilson 95% lower bound of the held-out udp53 detection rate is at least 0.50.",
+    "C2_background_fpr": "Wilson 95% upper bound of the false-positive rate on the 778 held-out background flows is at most 0.01."
+  },
+  "decision_rule": "Pass only if C1 and C2 both hold. A pass means the udp53 detection does not depend on the port-53 feature alone (within this lab data). A fail means it does.",
+  "reference_numbers": "With port 53 kept (lab-family-holdout-20261206): udp53 recall 1.000 (lower 1.000), background 2/778.",
+  "limitations": [
+    "Only one feature is removed; other features may still identify the family.",
+    "Lab data from one attacker and one victim; a pass is not evidence of detecting real DNS abuse."
+  ],
+  "script_sha256": "423e7fb666086cc98176e6558e8355edf0ba97f5ffe8553817a6a943de4f3f1b",
+  "run_status": "not run",
+  "test_decision": "No promotion. Research only."
+}
