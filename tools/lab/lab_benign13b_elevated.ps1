@@ -15,6 +15,9 @@ function Utc { (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") }
 function Journal($obj) { ($obj | ConvertTo-Json -Compress) | Out-File -FilePath (Join-Path $dir "session-log.jsonl") -Append -Encoding utf8 }
 
 
+# Copy the responder and client first: /tmp is cleared when the victim restarts, and a missing file used to fail silently.
+& scp -i $key -o BatchMode=yes (Join-Path $PSScriptRoot "udp_responder.py") pavel2@172.20.0.10:/tmp/udp_responder.py 2>&1 | Out-String | ForEach-Object { Log ("copy responder: " + $_.Trim()) }
+& scp -i $key -o BatchMode=yes (Join-Path $PSScriptRoot "udp_request_client.py") pavel@172.20.0.5:/tmp/udp_request_client.py 2>&1 | Out-String | ForEach-Object { Log ("copy client: " + $_.Trim()) }
 ssh -i $key -o BatchMode=yes pavel2@172.20.0.10 "pgrep -f '[u]dp_responder.py' >/dev/null || nohup python3 /tmp/udp_responder.py >/tmp/udp_responder.log 2>&1 & echo responder_ok" 2>&1 | Out-String | ForEach-Object { Log ("responder: " + $_.Trim()) }
 Start-Sleep -Seconds 2
 $activity = "realistic UDP request/response background: DNS-like lookups, new source port per request, replies from victim, lab only"
@@ -31,8 +34,8 @@ Remove-Item $etl, $pcap -ErrorAction SilentlyContinue
 pktmon start --capture --comp all --file-name $etl 2>&1 | Out-String | ForEach-Object { Log ("pktmon start: " + $_.Trim()) }
     Assert-PktmonOwned -EtlPath $etl
 Start-Sleep -Seconds 2
-$job = Start-Job -ScriptBlock { param($k) ssh -i $k -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 pavel@172.20.0.5 "python3 /tmp/udp_request_client.py 600" 2>&1 | Out-String } -ArgumentList $key
-if (Wait-Job $job -Timeout 1200) { $run = [string](Receive-Job $job) } else { Stop-Job $job; $run = "TIMEOUT: client did not return within 1200 s" }
+$job = Start-Job -ScriptBlock { param($k) ssh -i $k -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 pavel@172.20.0.5 "python3 /tmp/udp_request_client.py 1800" 2>&1 | Out-String } -ArgumentList $key
+if (Wait-Job $job -Timeout 2400) { $run = [string](Receive-Job $job) } else { Stop-Job $job; $run = "TIMEOUT: client did not return within 2400 s" }
 Remove-Job $job -Force -ErrorAction SilentlyContinue
 Log ("run: " + $run.Trim())
 Start-Sleep -Seconds 2
