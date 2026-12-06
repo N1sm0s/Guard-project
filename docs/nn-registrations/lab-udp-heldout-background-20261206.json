@@ -1,6 +1,6 @@
 {
   "registration_id": "lab-udp-heldout-background-20261206",
-  "status": "preregistered_design_only",
+  "status": "preregistered_capture_script_ready_not_run",
   "date_utc": "2026-12-06",
   "purpose": "Held-out UDP normal background with request/response exchanges that differ from the existing lab UDP shapes: a new server port, varied response sizes. Used only to score the registered boosting candidate (lab-boost-candidate-20261206). Research only. Not promotion. Not a gate result.",
   "diagnosis_motivating_design": "Passed UDP normal flows were one-way (is_udp_no_response 96 %); flagged flows were request/response to responder port 5300, the same shape as the UDP attack shard sess-udp-03. Ports 53 and 5300 are not used in this design.",
@@ -15,7 +15,7 @@
     "request_size_bytes": "uniform random 64 to 512, seed 1907",
     "label": "benign",
     "label_rule": "ip_src 172.20.0.5 within the capture window (same form as r2-benign16-rules)",
-    "script": "not yet written; its sha256 will be added to this registration before the first run"
+    "script": "tools/lab/lab_udp_heldout_elevated.ps1"
   },
   "split": {
     "threshold_calibration": "real-benign-10-fix (unchanged, not re-tuned)",
@@ -29,5 +29,24 @@
     "One new port; does not cover all UDP services.",
     "If the set is flagged, the cause may be the request/response shape, not the port: a separate test would be needed."
   ],
-  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used.",
+  "capture_scripts": {
+    "elevated_capture": {
+      "path": "tools/lab/lab_udp_heldout_elevated.ps1",
+      "sha256": "db152d89c7f227fbaf0beb4a437dc1c61ce5fb90e69255b657394d20564f77c7"
+    },
+    "responder_victim": {
+      "path": "tools/lab/udp_heldout_responder.py",
+      "sha256": "5a2dfeb9256a119abe6818e20cdbec8db92b1ed99718c0c41037af2c8f8e5eb6"
+    },
+    "client_attacker": {
+      "path": "tools/lab/udp_heldout_client.py",
+      "sha256": "d3310379c2de32b81b1673d1d0e6e4b2f4ce4044f9da97b24ab42cc28d7611b2"
+    },
+    "launcher": {
+      "path": "tools/lab/run_udp_heldout_elevated.ps1",
+      "sha256": "ed153f972c81b3234881609d19bcb1d7a022d2b47670fb6ac436fc700dcbd5a4"
+    }
+  },
+  "run_status": "not run. Waiting for operator to start the UAC launcher."
 }
