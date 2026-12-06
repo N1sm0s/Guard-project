@@ -1,0 +1,28 @@
+{
+  "registration_id": "cicids2017-nn-v2-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "parent_split": "docs/nn-registrations/cicids2017-split-v2-20261203.json",
+  "stage": "validation_v2_nn",
+  "script": {
+    "path": "tools/cicids2017_nn_v2.py",
+    "sha256": "fba79b680c49f3da9e200ec259cbd68fe4ad43210e132bd3cb559cfe6b06497f",
+    "imports": "tools/cicids2017_baselines.py (aefbe2fb40a29157bf3cfa5203e31808f94d7a734d2147b76a477a5d0239d9f4), tools/cicids2017_baselines_v2.py (ef48ed825152c51e9677484071ae1046cdddf9d35dfe37e3fc463c41aff67cbd)"
+  },
+  "model": {
+    "name": "mlp_128_64",
+    "architecture": "Linear(77,128)-ReLU-Linear(128,64)-ReLU-Linear(64,1), sigmoid output",
+    "loss": "BCE with pos_weight = benign/attack (train counts)",
+    "optimizer": "Adam, lr 0.001",
+    "epochs": 8,
+    "batch": 4096,
+    "standardisation": "training mean and std only"
+  },
+  "split": "v2: train Monday + Tuesday + Wednesday rows 0-50%; validation Wednesday rows 50-100%",
+  "features": "all columns except Label and Destination Port (77), as in the v2 baselines",
+  "seed": 1907,
+  "threshold_rule": "99.75th percentile of TRAINING benign scores (train-only)",
+  "test_loaded": false,
+  "criteria_for_reporting": "recall and FPR with Wilson 95% intervals; gate v2 numbers (recall >= 0.60, FPR <= 0.01), reported on validation only",
+  "decision_rule": "Validation result is development information. The Friday test needs a separate registration and an explicit user decision before any run."
+}
