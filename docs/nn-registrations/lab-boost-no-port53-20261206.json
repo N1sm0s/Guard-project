@@ -1,0 +1,39 @@
+{
+  "registration_id": "lab-boost-no-port53-20261206",
+  "status": "run_informational",
+  "date_utc": "2026-12-06",
+  "purpose": "Ablation: does destination_port_53 drive the UDP false positives? Same boosting candidate with that one feature removed. Research only. Not promotion. Not a gate result.",
+  "script": {
+    "path": "tools/lab/boost_no_port53_candidate.py",
+    "sha256": "e7b49c1da60b281fd8073c3790059dec5a0538ffe99252f5523cb357935992fd",
+    "basis": "tools/lab/boost_lab_candidate.py with destination_port_53 (raw column 25; kept column 18) removed from every input"
+  },
+  "change_from_registered_boost": "One feature removed. Training attacks uncapped (as in lab-boost-candidate-20261206), same background, calibration, threshold rule, test and held-out sets.",
+  "split": {
+    "threshold_calibration": "real-benign-10-fix",
+    "test_background": [
+      "sess-benign-08",
+      "real-benign-09-fix"
+    ],
+    "held_out_lab_informational": [
+      "real-benign-16-mixed-clean-w3600",
+      "real-benign-13b-full",
+      "real-benign-14-ssh-w600-fix"
+    ]
+  },
+  "primary_metric": "UDP false positives on real-benign-16-mixed-clean-w3600 (914 UDP flows, of which 0 have destination_port_53) and on real-benign-13b-full (480 UDP flows); test background false positives (778 flows).",
+  "reference_results": "Registered boosting: test 2/778; benign-16 UDP 899/914; benign-13b 120/480. Ablation is compared against these, not against any gate.",
+  "limitations": [
+    "Lab only; one stand; artificial attacks.",
+    "Removing one feature may move the errors to another feature; the result is read only as a dependency test."
+  ],
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used.",
+  "result": {
+    "manifest": "outputs/lab/candidates/boost-no-port53-v1/boost-no-port53-v1-manifest.json",
+    "threshold": 0.04260282784952268,
+    "test_background": "2 of 778 flagged. Identical to the registered boosting run.",
+    "clean_benign16": "TCP 0 of 778. UDP 899 of 914 flagged. Identical.",
+    "held_out_informational": "real-benign-13b-full 120 of 480. real-benign-14-ssh-w600-fix 0 of 60. Identical."
+  },
+  "reading": "Ablation result: removing destination_port_53 changes nothing (identical threshold to 16 digits and identical flag counts). Cause checked: destination_port_53 is 1 on all 154781 UDP attack rows in training and never in normal UDP, but the tree learner never needs it, because bytes_per_pkt_log1p (kept column 8) also separates attack UDP from lab UDP normal (held-out AUC 0.000, i.e. perfectly separated in the reverse direction). HGB picks the lower-index feature on ties. Port 53 is therefore not the operative UDP signal; bytes_per_pkt_log1p is the next candidate. Not promotion; the gate bound is not met on UDP."
+}
