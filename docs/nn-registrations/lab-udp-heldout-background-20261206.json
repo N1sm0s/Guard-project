@@ -1,6 +1,6 @@
 {
   "registration_id": "lab-udp-heldout-background-20261206",
-  "status": "preregistered_capture_script_ready_not_run",
+  "status": "run1_failed_v2_registered_not_run",
   "date_utc": "2026-12-06",
   "purpose": "Held-out UDP normal background with request/response exchanges that differ from the existing lab UDP shapes: a new server port, varied response sizes. Used only to score the registered boosting candidate (lab-boost-candidate-20261206). Research only. Not promotion. Not a gate result.",
   "diagnosis_motivating_design": "Passed UDP normal flows were one-way (is_udp_no_response 96 %); flagged flows were request/response to responder port 5300, the same shape as the UDP attack shard sess-udp-03. Ports 53 and 5300 are not used in this design.",
@@ -46,7 +46,29 @@
     "launcher": {
       "path": "tools/lab/run_udp_heldout_elevated.ps1",
       "sha256": "ed153f972c81b3234881609d19bcb1d7a022d2b47670fb6ac436fc700dcbd5a4"
+    },
+    "stop_run1": {
+      "path": "tools/lab/stop_udp_heldout_elevated.ps1",
+      "sha256": "1432ac8f3d54854a8f04fa9a6ad225346e675e82b082594cf8cda16473c1aab2",
+      "launcher": "tools/lab/stop_udp_heldout_elevated.cmd",
+      "launcher_sha256": "42679182a908bf00a1f65fb9305b5b4027604283629048f665fb60eebce920e3"
     }
   },
-  "run_status": "not run. Waiting for operator to start the UAC launcher."
+  "run_status": "run1 failed and stopped (see run1). run2 not run; waiting for operator UAC.",
+  "run1": {
+    "result": "failed (invalid for this design)",
+    "start_utc": "2026-12-06T15:08:34Z",
+    "capture": "udp-heldout-20261206T150831Z.etl (not converted)",
+    "cause": "The responder on 172.20.0.10:5400 never started. The start command used pgrep -f '[u]dp_heldout_responder.py' and matched the shell that ran the same command, so nohup was skipped. The preflight checked SSH only. Client exchanges received no replies, so the run is a one-way UDP set, not the registered request/response design.",
+    "action": "Stopped with stop_udp_heldout_elevated.cmd (UAC, operator). Journal entry failed via the main script's abort block. The run is not used as a result."
+  },
+  "run2": {
+    "script": "tools/lab/lab_udp_heldout_v2_elevated.ps1",
+    "script_sha256": "a0018013a6a5cd2713549a11f39fc43e43c3bb804b19dc2b80b476bb2d1d7e3e",
+    "launcher": "tools/lab/run_udp_heldout_v2_elevated.cmd",
+    "launcher_sha256": "a3948ded8f38f0257387519ce6875040f84ef405a735dd3b1fa641fdc5db815a",
+    "launcher_ps1_sha256": "5a0f8baf211d23675410e1c3450e2193e562c4b00f73e1664b4d1c1a5fe320a3",
+    "change": "Responder started with nohup, checked with ss -lun for port 5400 before capture; abort before capture start if not listening. Progress file udp-heldout-v2-run.txt. Design, client, responder, split and criteria unchanged.",
+    "status": "registered, not run"
+  }
 }
