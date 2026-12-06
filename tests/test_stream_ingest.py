@@ -236,3 +236,15 @@ def test_icmp_flows_are_counted_by_protocol(tmp_path):
                                  label_rule_path=_rule(tmp_path, default="benign"),
                                  out_dir=tmp_path / "out")
     assert manifest["counts"]["incomplete_by_protocol"].get("icmp") == 1
+
+
+def test_frame_copies_within_window_are_dropped_and_repeats_later_are_kept():
+    from integrityguard.stream_ingest import dedupe_frame_copies
+
+    frame = b"\x01\x02\x03"
+    packets = [(10.000000, 1, frame, 3), (10.000020, 1, frame, 3), (10.000045, 1, frame, 3),
+               (10.500000, 1, frame, 3), (10.000100, 1, b"other", 5)]
+    counter = {"dropped": 0}
+    out = list(dedupe_frame_copies(packets, counter, window_s=0.001))
+    assert [p[0] for p in out] == [10.000000, 10.500000, 10.000100]
+    assert counter["dropped"] == 2

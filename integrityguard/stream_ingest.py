@@ -298,6 +298,23 @@ def source_mac_and_ip(frame: bytes, linktype: int):
     return frame[6:12].hex(":"), str(src)
 
 
+def dedupe_frame_copies(packets, counter: dict, window_s: float = 0.001):
+    """Drop frames whose bytes repeat within ``window_s`` of the last kept copy.
+
+    pktmon --comp all records each frame once per component; the copies carry timestamps
+    that differ by microseconds, so the exact-timestamp rule above misses most of them.
+    A repeat later than the window is kept. Counts go to ``counter['dropped']``.
+    """
+    last = {}
+    for packet in packets:
+        digest = hashlib.sha1(packet[2]).digest()
+        if digest in last and packet[0] - last[digest] < window_s:
+            counter["dropped"] += 1
+            continue
+        last[digest] = packet[0]
+        yield packet
+
+
 def dedupe_same_timestamp_frames(packets, counter: dict):
     """Drop frames whose bytes repeat within the same timestamp group.
 
@@ -462,7 +479,7 @@ def ingest_capture(*, source: str, source_id: str, role: str, label_rule_path: P
                    window_seconds: float = DEFAULT_WINDOW_SECONDS,
                    max_bytes: int | None = None, metadata: dict | None = None,
                    feature_version: int = 10, dedupe_same_timestamp: bool = False,
-                   on_kept_flow=None) -> dict:
+                   on_kept_flow=None, dedupe_copies_window: float | None = None) -> dict:
     """Stream one capture into ``<out_dir>/<source_id>.npz`` plus a manifest.
 
     Returns the manifest. The shard is written only after the whole source was
@@ -515,6 +532,8 @@ def ingest_capture(*, source: str, source_id: str, role: str, label_rule_path: P
         packets = iter_stream_packets(opened.stream)
         if dedupe_same_timestamp:
             packets = dedupe_same_timestamp_frames(packets, dedupe_counter)
+        if dedupe_copies_window is not None:
+            packets = dedupe_frame_copies(packets, dedupe_counter, window_s=dedupe_copies_window)
         for index, _end, result in iter_windows(packets, window_seconds,
                                                 on_packet=observe if rule.uses_mac else None):
             counts["windows"] += 1
@@ -591,6 +610,7 @@ def ingest_capture(*, source: str, source_id: str, role: str, label_rule_path: P
             "name": "pcap_stream_live_windows",
             "window_seconds": window_seconds,
             "dedupe_same_timestamp": bool(dedupe_same_timestamp),
+            "dedupe_copies_window": dedupe_copies_window,
             "duplicate_frames_dropped": dedupe_counter["dropped"],
             "idle_timeout_seconds": npf._IDLE_TIMEOUT_SECONDS,
             "completion_rules": ("tcp SYN then FIN/RST; tcp half-open (originator sent only SYN) "
