@@ -52,7 +52,14 @@ foreach ($sc in $scenarios) {
     pktmon start --capture --comp all --file-name $etl 2>&1 | Out-String | ForEach-Object { Log ("pktmon start: " + $_.Trim()) }
     Assert-PktmonOwned -EtlPath $etl
     Start-Sleep -Seconds 2
-    $run = ssh -i $key -o BatchMode=yes pavel@172.20.0.5 $sc.cmd 2>&1 | Out-String
+    # Hard limit on the remote step: an SSH session that never returns must not hold pktmon forever.
+    # The capture is still stopped and converted below whatever the outcome.
+    $job = Start-Job -ScriptBlock {
+        param($k, $cmd)
+        ssh -i $k -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 pavel@172.20.0.5 $cmd 2>&1 | Out-String
+    } -ArgumentList $key, $sc.cmd
+    if (Wait-Job $job -Timeout 600) { $run = [string](Receive-Job $job) } else { Stop-Job $job; $run = "TIMEOUT: remote step did not return within 600 s" }
+    Remove-Job $job -Force -ErrorAction SilentlyContinue
     Log ("run: " + $run.Trim())
     Start-Sleep -Seconds 2
 Stop-PktmonOwned -EtlPath $etl | ForEach-Object { Log ("pktmon stop: " + $_.Trim()) }
