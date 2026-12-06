@@ -1,6 +1,6 @@
 {
   "registration_id": "lab-benign16-mixed-background-20261206",
-  "status": "preregistered_before_run",
+  "status": "ingested_and_scored_informational",
   "date_utc": "2026-12-06",
   "purpose": "Independent lab background set for the false-positive check. The earlier background sets (benign-13b UDP, benign-14 SSH, benign-15 HTTP) were too small (60-480 flows) and did not give the 381-flow bound per protocol. Research only. Not promotion. Not a gate result.",
   "script": {
@@ -33,5 +33,35 @@
       "script_sha256": "336fbd0165c3590bb78bce70164216e4e6ed20039f2fc446640dd9f80190e2e9",
       "change": "Each SSH login runs as a separate process with a 15 s hard limit (killed on timeout); the loop continues. Second attempt (bc42b09b) stopped in the SSH phase on a login that hung 5+ minutes. Scenario, filters, label rules and decision rule unchanged."
     }
-  ]
+  ],
+  "run": {
+    "start_utc": "2026-12-06T14:23:10Z",
+    "end_utc": "2026-12-06T14:49:38Z",
+    "script_sha256": "336fbd0165c3590bb78bce70164216e4e6ed20039f2fc446640dd9f80190e2e9",
+    "capture": "outputs/lab/session/benign-16-20261206T142307Z.pcapng",
+    "http": "400 of 400 ok, phase 14:23:13-14:32:49Z",
+    "ssh": "378 of 400 logins ok; 22 killed by the 15 s limit, phase 14:32:49-14:49:35Z",
+    "udp": "840 replies, 914 complete UDP flows"
+  },
+  "label_rule": {
+    "path": "outputs/lab/session/r2-benign16-rules.json",
+    "sha256": "9b7f99a26eebf8f3b2f5fa0b73243cbdf50776062a4f09a3670fe39ecfd71784"
+  },
+  "ingest": {
+    "shard": "real-benign-16-mixed-w3600",
+    "window_seconds": 3600.0,
+    "feature_version": 10,
+    "result": "1714 benign complete flows (UDP 914, TCP 800), 0 incomplete, 0 attack, 0 unlabelled"
+  },
+  "scoring": {
+    "output": "outputs/lab/candidates/heldout-real-benign-16-mixed-w3600-20261206.json",
+    "result": "v1, v2, v3: 936 of 1714 flagged. v4 not scored on this shard here."
+  },
+  "by_protocol": {
+    "file": "outputs/lab/candidates/benign16-by-protocol-20261206.json",
+    "udp": "914 of 914 flagged by v1-v4",
+    "tcp": "22 of 800 flagged by v1-v4"
+  },
+  "finding": "All 22 flagged TCP flows coincide with the 22 SSH attempts killed by the 15 s limit (each flagged flow starts within 20 s of a logged kill; median 14 s). The models flag aborted connections, not normal logins. Those 22 are not normal behaviour, so the benign label on them is questionable. With them excluded, TCP flagged is 0 of 778 (computed from the same scores, not a new run).",
+  "decision": "Needs a user decision: keep the 22 killed attempts as benign (label rule as written) or exclude them from the benign set. No threshold change. Not a gate result."
 }
