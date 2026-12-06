@@ -1,0 +1,36 @@
+{
+  "registration_id": "lab-shards-v2-nocopy-20261206",
+  "status": "preregistered_design_not_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Rebuild the lab flow shards with copies of each frame removed, so that packet, byte and rate features are not inflated by the capture (about 7 to 10 copies per frame in the lab captures; see lab-dns-sim-sizeonly-20261206 and the benign-16 comparison in the session). v1 shards (outputs/lab/shards) are kept unchanged as the record. Research only.",
+  "method": {
+    "adapter": "integrityguard.stream_ingest.ingest_capture, same as v1: window and feature version taken from each v1 manifest (window_seconds, feature_version 10 for all shards in v1), same label rule file, same expected SHA-256 of the source capture",
+    "new_option": "dedupe_copies_window = 0.001 s (stream_ingest.dedupe_frame_copies: a frame whose bytes repeat within 1 ms of the last kept copy is dropped; repeats later than that are kept). Recorded in each v2 manifest.",
+    "output": "outputs/lab/shards_v2/<source_id>.npz and .manifest.json. The folder must not exist before the run."
+  },
+  "scope": {
+    "v1_manifests": 46,
+    "excluded_before_run": {
+      "real-flood-02": "source capture missing (outputs/lab/session/flood-02.pcapng not present)",
+      "real-scan-01": "source present but size 4,569,168 bytes, manifest 7,232,208",
+      "real-scan-02": "source present but size 78,864,176 bytes, manifest 7,513,556",
+      "real-scan-03": "source present but size 3,042,508 bytes, manifest 5,126,652",
+      "real-ssh-01": "source present but size 111,356,344 bytes, manifest 63,667,932",
+      "sess-benign-07": "source present but size 22,905,368 bytes, manifest 4,527,316"
+    },
+    "note_on_exclusions": "The size checks were done before the run from the file system. The SHA-256 check is made by the ingest for each shard; a shard whose hash differs is not written and is listed as excluded in the run result. Excluded shards are not replaced by other data."
+  },
+  "acceptance_per_shard": {
+    "flows_and_labels": "The v2 shard must have the same number of flows and the same label counts as its v1 shard. Any difference stops that shard's acceptance and is reported.",
+    "copies": "The number of frames dropped must equal the total number of packets minus the number of distinct frames in the source (computed separately, not from the ingest).",
+    "volume_features": "Median total_packets_log1p and total_bytes_log1p per protocol, v1 against v2, are recorded for each shard. Reported, not a pass or fail."
+  },
+  "consequences_registered_now": [
+    "No v1 result is withdrawn by this registration. The v1 results stay as they were recorded.",
+    "Each later experiment on the lab data must state whether it uses v1 or v2, and must be registered separately on v2 before it runs.",
+    "Families and classes that lose a shard in v2 (flood: flood-02; scan: scan-01, scan-02, scan-03; ssh: ssh-01; sess-benign-07) cannot be evaluated on v2 as they were in v1. Any v2 experiment must state this."
+  ],
+  "script_sha256": null,
+  "run_status": "not run",
+  "test_decision": "No promotion. Research only."
+}
