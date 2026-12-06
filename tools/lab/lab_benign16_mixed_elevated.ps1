@@ -21,6 +21,8 @@ $runStamp = (Get-Date).ToUniversalTime().ToString("yyyyMMddTHHmmssZ")
 $etl = Join-Path $dir ("benign-16-" + $runStamp + ".etl")
 $pcap = Join-Path $dir ("benign-16-" + $runStamp + ".pcapng")
 if ((Test-Path $pcap) -or (Test-Path $etl)) { Log "refusing to overwrite existing benign-16 capture"; exit 1 }
+# Full console transcript: any error or prompt stays on disk even if the window is closed (06.12.2026 run ended without a visible error).
+Start-Transcript -Path (Join-Path $dir ("benign-16-transcript-" + $runStamp + ".txt")) -Force | Out-Null
 
 # Preflight: web server answers, SSH key works, responder runs (copied first; /tmp is cleared on victim restart).
 $pre = (& curl.exe -s -o NUL -w "%{http_code}" --max-time 5 "http://172.20.0.10:8080/index.html" | Out-String).Trim()
@@ -68,6 +70,7 @@ try {
     for ($i = 1; $i -le 400; $i++) {
         $code = (& curl.exe -s -o NUL -w "%{http_code}" --max-time 10 ("http://172.20.0.10:8080/" + ($files | Get-Random)) | Out-String).Trim()
         if ($code -eq "200") { $httpOk++ }
+        if ($i % 50 -eq 0) { Log ("http progress " + $i + " ok " + $httpOk + " at " + (Utc)) }
         Start-Sleep -Milliseconds 1400
     }
     $phases.http_end = Utc
@@ -79,6 +82,7 @@ try {
     for ($i = 1; $i -le 400; $i++) {
         & ssh -i $key -o BatchMode=yes -o ConnectTimeout=5 pavel2@172.20.0.10 "hostname >/dev/null" 2>$null
         if ($LASTEXITCODE -eq 0) { $sshLogins++ }
+        if ($i % 50 -eq 0) { Log ("ssh progress " + $i + " ok " + $sshLogins + " at " + (Utc)) }
         Start-Sleep -Milliseconds 1500
     }
     $phases.ssh_end = Utc
@@ -110,6 +114,7 @@ try {
         $status = (& $script:PktmonSessionExe status 2>&1 | Out-String)
         $active = Get-PktmonSessionEtlPath $status
         Log ("abort: active path " + $active)
+        Log ("abort reason: " + $Error[0])
         if ($active -and ([IO.Path]::GetDirectoryName($active) -eq $dir) -and
             ([IO.Path]::GetFileName($active) -like ("benign-16-" + $runStamp + "*.etl"))) {
             (& $script:PktmonSessionExe stop 2>&1 | Out-String) | ForEach-Object { Log ("abort pktmon stop: " + $_.Trim()) }
@@ -120,4 +125,5 @@ try {
                    operator = "pavel"; activity = $activity; status = "failed"; phases = $phases;
                    note = "run aborted; capture stopped by the abort block if it was this run's" }
     }
+    Stop-Transcript | Out-Null
 }
