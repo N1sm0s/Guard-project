@@ -58,6 +58,25 @@ class NicCounterTests(unittest.TestCase):
         self.assertIsNone(loss["unaccounted_ratio"])
         self.assertIn("не вычислено", loss["note"])
 
+    def test_written_above_nic_is_invalid_not_negative_loss(self):
+        loss = nc.sensor_loss(nic_packets=1000, written_packets=1010)
+        self.assertFalse(loss["valid"])
+        self.assertIsNone(loss["unaccounted_ratio"])
+        self.assertIn("больше", loss["note"])
+
+    def test_valid_sensor_loss_is_marked_valid(self):
+        self.assertTrue(nc.sensor_loss(nic_packets=1000, written_packets=990)["valid"])
+
+    def test_capture_scope_other_than_nics_is_not_comparable(self):
+        self.assertTrue(nc.nic_comparable("nics"))
+        self.assertFalse(nc.nic_comparable("all"))
+
+    def test_sensor_loss_not_comparable_scope_is_not_computed(self):
+        loss = nc.sensor_loss(nic_packets=1000, written_packets=990, comparable=False)
+        self.assertFalse(loss["valid"])
+        self.assertIsNone(loss["unaccounted_ratio"])
+        self.assertIn("не сопоставима", loss["note"])
+
 
 if __name__ == "__main__":
     unittest.main()

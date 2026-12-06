@@ -23,8 +23,17 @@ from .paths import DATA_ROOT
 _CAPTURE_SECONDS_MAX = 30
 _ETL_LIMIT_MB = 64
 _LEGACY_CAPTURE_IDLE_SECONDS = 30 * 60
+from .nic_counters import DEFAULT_NIC_COMPONENT, component_packets, load_counters, nic_comparable, nic_delta, sensor_loss
 from .pktmon_lock import PktmonLock
-from .nic_counters import DEFAULT_NIC_COMPONENT, component_packets, load_counters, nic_delta, sensor_loss
+
+# Start arguments of the app's segment. Recorded with every result (see capture_settings) so the NIC
+# comparison can be checked against them. The lab script uses different flags and size (see docs).
+CAPTURE_FLAGS = "0x012"
+CAPTURE_PKT_SIZE = 64
+
+
+def capture_settings(comp: str) -> dict:
+    return {"comp": comp, "flags": CAPTURE_FLAGS, "pkt_size": CAPTURE_PKT_SIZE, "file_size_mb": _ETL_LIMIT_MB}
 
 _OWNER_FILE = "owner.json"
 
@@ -389,8 +398,8 @@ def _capture_header_segment_unlocked(duration_seconds: int = 10) -> dict:
             # with lab components present the capture uses all components (verified 23.11.2026).
             comp = "all" if _current_lab_component_args() else "nics"
             counters_before = _nic_snapshot()
-            start = _run(["start", "--capture", "--comp", comp, "--pkt-size", "64",
-                          "--flags", "0x012", "--file-name", str(etl_path),
+            start = _run(["start", "--capture", "--comp", comp, "--pkt-size", str(CAPTURE_PKT_SIZE),
+                          "--flags", CAPTURE_FLAGS, "--file-name", str(etl_path),
                           "--file-size", str(_ETL_LIMIT_MB), "--log-mode", "circular"])
             if start.returncode != 0:
                 return {"status": "pktmon_start_error",
@@ -461,7 +470,8 @@ def _capture_header_segment_unlocked(duration_seconds: int = 10) -> dict:
         result["nic_counter_delta"] = delta
         nic_packets = delta["packets"] if delta and delta.get("valid") else None
         written = int((result.get("counts") or {}).get("packets", 0))
-        result["sensor_loss"] = sensor_loss(nic_packets, written)
+        result["capture_settings"] = capture_settings(comp)
+        result["sensor_loss"] = sensor_loss(nic_packets, written, comparable=nic_comparable(comp))
         if result.get("status") == "ok":
             result["status"] = "parsed_best_effort"
         return result

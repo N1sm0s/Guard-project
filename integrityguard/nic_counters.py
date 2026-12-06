@@ -57,13 +57,32 @@ def nic_delta(before: list | None, after: list | None, component: str) -> dict |
     return {"component": component, "packets": end - start, "valid": True}
 
 
-def sensor_loss(nic_packets: int | None, written_packets: int) -> dict:
-    """Packets seen by the NIC but not written by the sensor. Denominator is the NIC count."""
+def nic_comparable(scope: str) -> bool:
+    """The NIC counter matches the ETL only when the capture used the NIC component alone.
+
+    With other components ("all", which adds the lab switch and VMs), the ETL holds packets the NIC
+    counter does not count, so the difference would not be a loss on the NIC path.
+    """
+    return scope == "nics"
+
+
+def sensor_loss(nic_packets: int | None, written_packets: int, comparable: bool = True) -> dict:
+    """Packets seen by the NIC but not written by the sensor. Denominator is the NIC count.
+
+    Invalid (no ratio) when there is no valid NIC delta, when the capture scope is not comparable, or when
+    the sensor wrote more packets than the NIC counted: a negative 'loss' means the two sources do not
+    describe the same traffic, so it is not reported as a number.
+    """
+    base = {"denominator": "nic_packets", "nic_packets": nic_packets, "written_packets": written_packets}
     if nic_packets is None or nic_packets <= 0:
-        return {"denominator": "nic_packets", "nic_packets": nic_packets, "written_packets": written_packets,
-                "unaccounted_packets": None, "unaccounted_ratio": None,
+        return {**base, "valid": False, "unaccounted_packets": None, "unaccounted_ratio": None,
                 "note": "не вычислено: нет валидной дельты NIC-счётчика"}
+    if not comparable:
+        return {**base, "valid": False, "unaccounted_packets": None, "unaccounted_ratio": None,
+                "note": "не вычислено: область захвата не сопоставима с NIC-счётчиком"}
+    if written_packets > nic_packets:
+        return {**base, "valid": False, "unaccounted_packets": None, "unaccounted_ratio": None,
+                "note": "не вычислено: сенсор записал больше пакетов, чем насчитал NIC; источники не совпадают"}
     unaccounted = nic_packets - written_packets
-    return {"denominator": "nic_packets", "nic_packets": nic_packets, "written_packets": written_packets,
-            "unaccounted_packets": unaccounted, "unaccounted_ratio": unaccounted / nic_packets,
+    return {**base, "valid": True, "unaccounted_packets": unaccounted, "unaccounted_ratio": unaccounted / nic_packets,
             "note": "NIC-уровень; не равно строгому счётчику потерь pktmon"}
