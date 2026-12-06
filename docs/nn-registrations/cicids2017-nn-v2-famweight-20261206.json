@@ -1,0 +1,17 @@
+{
+  "registration_id": "cicids2017-nn-v2-famweight-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "hypothesis": "Rare attack families (FTP-Patator, SSH-Patator, Heartbleed) are under-weighted in the MLP loss because large families dominate; giving each attack family equal total weight raises their recall without raising FPR.",
+  "change": "per-row loss weights: benign 1; each attack family total weight = benign total / K (K = number of attack families in training). Nothing else changes: architecture, 8 epochs, Adam 1e-3, batch 4096, seed 1907, split v2, threshold rule.",
+  "decision_rule": "Adopt family weighting for later development only if validation recall rises by at least 5 percentage points over the 8-epoch baseline (58.03%) AND FPR stays at or below 0.5%. Otherwise the unweighted 8-epoch setting stays. Decided now, before the run.",
+  "script": {
+    "path": "tools/cicids2017_nn_v2_famweight.py",
+    "sha256": "222a676f1842ebe8da2f12b25f4cccbd43273aa88623e2b309b158c6991ff84c",
+    "imports": "tools/cicids2017_nn_v2.py (fba79b680c49f3da9e200ec259cbd68fe4ad43210e132bd3cb559cfe6b06497f), tools/cicids2017_family_holdout_dev.py (21638709798b4ac1e03be19a542c0252712f63d7d3455fa474175671b0c0ee6c), tools/cicids2017_baselines.py (aefbe2fb40a29157bf3cfa5203e31808f94d7a734d2147b76a477a5d0239d9f4)"
+  },
+  "split": "v2: train Monday + Tuesday + Wednesday rows 0-50%; validation Wednesday rows 50-100%",
+  "reference_result_8_epochs": {"recall": 0.5803, "fpr": 0.00104, "auc": 0.9149},
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026)."
+}
