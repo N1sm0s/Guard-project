@@ -1,0 +1,18 @@
+{
+  "registration_id": "threshold-grid-gb-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Choose the gradient-boosting operating threshold (12 shared features) with a rule fixed before the run. Covers thresholds below the registered 0.9975 that the earlier CIC-only curve did not include.",
+  "competitor_comparison": "No comparable published operating points were found. Commercial NIDS products do not publish thresholds on the same data and features; academic operating points use different datasets and features. Therefore competitor thresholds are not used as a target. The reference point is the gate v2 FPR limit of 1%, and the selection uses a stricter 0.5% for margin.",
+  "script": {
+    "path": "tools/threshold_grid_gb.py",
+    "sha256": "cdfd37ba36d6634e2f3261abcd856c4fa40627ee564e8844c7d1f3c920db7e3b",
+    "imports": "tools/combined_cic_unsw.py (3e4c44a26473dbae3a9329a8a94cee53d305bb3f8eaea64ca95291d8db87cc39), tools/transfer_cic_to_unsw.py (81323535e3c66ba106cdfc21daef897ba6a543ed5ea0825ded0692ab05becc6f), tools/cicids2017_baselines.py (aefbe2fb40a29157bf3cfa5203e31808f94d7a734d2147b76a477a5d0239d9f4), tools/cicids2017_baselines_v2.py (ef48ed825152c51e9677484071ae1046cdddf9d35dfe37e3fc463c41aff67cbd)"
+  },
+  "grid": [0.98, 0.99, 0.995, 0.9975, 0.999],
+  "settings": ["control_cic_only", "combined_cic_plus_unsw (UNSW stratified 50/50 split, seed 1907)"],
+  "selection_rule": "On CIC validation v2 only: the threshold with the largest recall among grid values whose FPR is at most 0.5%. UNSW evaluation half is reported for information and does not select the threshold.",
+  "limitation": "UNSW is the only external check and it is reported, not used for selection. A deployed threshold would still need a separate target-network check (gate item 6).",
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+}
