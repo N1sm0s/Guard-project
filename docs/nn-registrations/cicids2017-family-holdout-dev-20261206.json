@@ -1,0 +1,28 @@
+{
+  "registration_id": "cicids2017-family-holdout-dev-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Development only: does gradient boosting detect an attack family it was not trained on? No pass/fail decision, no threshold selection.",
+  "script": {
+    "path": "tools/cicids2017_family_holdout_dev.py",
+    "sha256": "21638709798b4ac1e03be19a542c0252712f63d7d3455fa474175671b0c0ee6c",
+    "imports": "tools/cicids2017_baselines.py (aefbe2fb40a29157bf3cfa5203e31808f94d7a734d2147b76a477a5d0239d9f4), tools/cicids2017_baselines_v2.py (ef48ed825152c51e9677484071ae1046cdddf9d35dfe37e3fc463c41aff67cbd)"
+  },
+  "data": {
+    "train": "Monday (all), Tuesday (all), Wednesday rows 0-50%, excluding rows labelled with the held-out family",
+    "eval_attacks": "all rows labelled with the held-out family, from any development part",
+    "eval_benign": "Wednesday rows 50-100%, label BENIGN (never in training)",
+    "excluded": "Friday (test) and Thursday (used holdouts) are not loaded"
+  },
+  "folds": "every attack family present in development data: FTP-Patator, SSH-Patator, DoS Hulk, DoS GoldenEye, DoS slowloris, DoS Slowhttptest, Heartbleed",
+  "model": "gradient_boosting with the v1 baseline settings (seed 1907)",
+  "threshold": "99.75th percentile of TRAINING benign scores of that fold (registered operating point; not re-tuned)",
+  "reported": "recall of the held-out family with Wilson 95% interval; FPR on eval benign with Wilson 95% interval",
+  "caveats": [
+    "Heartbleed has 11 rows in total: its recall is reported but carries no weight.",
+    "Benign eval rows are the same for every fold, so FPR differences come only from the fold model.",
+    "Results are development information. Any threshold or model choice from them is a new registration."
+  ],
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026)."
+}
