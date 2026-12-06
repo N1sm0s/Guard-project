@@ -1,0 +1,37 @@
+{
+  "registration_id": "lab-udp-port-families-plan-20261206",
+  "status": "preregistered_plan_not_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Collect new lab UDP attack families that use DNS-format traffic, to test whether udp53-style detection works beyond the size features. Plan only: nothing is captured until the user reviews this and confirms each elevated step (UAC) personally. Research only.",
+  "reason": "lab-training-composition-nosize-20261206: without size features, held-out udp53 recall is 0.000 in T1, T2 and T3. The existing lab families give no non-size signal.",
+  "constraints": {
+    "lab_subnet": "All traffic inside 172.20.0.0/24: attacker 172.20.0.5, victim 172.20.0.10, host 172.20.0.1.",
+    "port": "Port 53 cannot be bound by the victim user (sudo needs a password). Use UDP 5354, as in lab-dns-sim-20261206. Port 5354 is not port 53, so the port feature is removed in every analysis of these captures.",
+    "no_malware": "Synthetic DNS-format traffic only. No real malware, no real DNS names of third parties, no external hosts.",
+    "uac": "Each elevated launcher is started by the user, who confirms UAC personally. The assistant only starts non-elevated steps and waits."
+  },
+  "families": {
+    "F1_small_random_queries": "Random lowercase labels, 8 to 16 characters, .com or .net; small NXDOMAIN answers (as in the DNS simulation arm G). Size profile close to the existing udp53 shards.",
+    "F2_large_responses": "Queries whose answers are large (for example TXT answers of 500 to 1000 bytes) from the victim responder. Size profile far from the existing udp53 shards: large responses.",
+    "F3_slow_low_rate": "Small queries as in F1 at one query every 10 seconds. Tests timing rather than volume."
+  },
+  "benign": "Ordinary-name lookups on UDP 5354 (arm B of the DNS simulation, same generator) as the background capture, plus the existing background shards.",
+  "procedure": {
+    "order": "F1, then F2, then F3, then benign. Each as a separate capture with its own launcher; each launcher prints a progress file and a stop line.",
+    "acceptance_of_capture": "Two things recorded before any scoring: the capture SHA-256, and the count of queries sent versus parsed (copies removed with dedupe_dns_copies). A capture with a count mismatch is reported, not used.",
+    "shards": "Built with the v2 pipeline (copy removal on, window 0.001 s), with a new registration for the v2 build of these captures."
+  },
+  "analysis_after_capture": {
+    "registration_required": "A separate registration per analysis, written before the run, with the same criteria C1 and C2 as lab-udp53-same-set-rerun-20261206 and the leave-one-family-out design of lab-training-composition-20261206.",
+    "key_question": "Does held-out detection of F2 and F3 work without size features? If F2 (large) is detected only with size, the size signal is volume; if F3 (slow) is detected without size, there is a non-volume signal."
+  },
+  "limitations": [
+    "Three synthetic families from one attacker and one victim. Results apply to these lab families only.",
+    "Port 5354 instead of 53: the port feature is removed, so any port-specific effect is not tested.",
+    "No real-world DNS traffic."
+  ],
+  "decision_rule": "Plan approved by the user before any capture. No promotion in any case.",
+  "script_sha256": null,
+  "run_status": "not run",
+  "test_decision": "No promotion. Plan only. Captures need the user's confirmation per elevated step."
+}
