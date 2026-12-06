@@ -86,6 +86,26 @@ def dns_queries_from_capture(path: str, ports=(53,)) -> list:
     return rows
 
 
+def domain_features_sld(name: str) -> dict:
+    """Second-level label (the label before the TLD) and its normalized Shannon entropy.
+
+    Secondary analysis, registered separately from the leftmost-label features in
+    domain_features (which the lab DNS simulation registration scores). The TLD is taken as the
+    last label; two-part public suffixes such as co.uk are not handled.
+    entropy_norm = H / log2(length), where H uses character occurrence frequencies.
+    """
+    labels = [part for part in (name or "").lower().split(".") if part]
+    sld = labels[-2] if len(labels) >= 2 else (labels[0] if labels else "")
+    if not sld:
+        return {"sld": "", "length": 0, "entropy_norm": 0.0}
+    counts = {}
+    for ch in sld:
+        counts[ch] = counts.get(ch, 0) + 1
+    entropy = -sum((c / len(sld)) * math.log2(c / len(sld)) for c in counts.values())
+    norm = entropy / math.log2(len(sld)) if len(sld) > 1 else 0.0
+    return {"sld": sld, "length": len(sld), "entropy_norm": round(norm, 6)}
+
+
 def domain_features(name: str) -> dict:
     """Shape of the leftmost label of a domain name (the part a DGA generates).
 

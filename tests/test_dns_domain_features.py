@@ -92,6 +92,26 @@ def test_dns_queries_from_capture_accepts_ports(tmp_path):
     assert [r["name"] for r in rows] == ["abc.example.com"]
 
 
+def test_domain_features_sld_uses_label_before_tld():
+    from integrityguard.dns_domain_features import domain_features_sld
+    features = domain_features_sld("xj3k9sd.example.com")
+    assert features["sld"] == "example"
+    assert features["length"] == 7
+
+
+def test_domain_features_sld_normalized_entropy_bounds():
+    from integrityguard.dns_domain_features import domain_features_sld
+    assert domain_features_sld("aaaa.com")["entropy_norm"] == 0.0
+    assert math.isclose(domain_features_sld("abcd.com")["entropy_norm"], 1.0, rel_tol=1e-6)
+
+
+def test_domain_features_sld_single_label_and_empty():
+    from integrityguard.dns_domain_features import domain_features_sld
+    assert domain_features_sld("localhost")["sld"] == "localhost"
+    empty = domain_features_sld("")
+    assert empty == {"sld": "", "length": 0, "entropy_norm": 0.0}
+
+
 def test_domain_features_entropy_and_ratios():
     features = domain_features("abcd.example.com")
     assert math.isclose(features["entropy_bits"], 2.0, rel_tol=1e-9)  # "abcd": 4 distinct equiprobable symbols
