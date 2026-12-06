@@ -48,7 +48,8 @@ Criteria and decisions are in each file. Nothing here promotes a model. Friday t
 - Capture scripts that do not stop their own responder: `lab_udp_sep_elevated.ps1` (running, unchanged) and `lab_udp_heldout_v2_elevated.ps1`. The new `lab_udp_sep_v2_elevated.ps1` (sha256 F9B106B1EF01159AC41D25D5B2DFC001AC6E7371F76F85DA3D008D5C6D61C639) adds the responder stop; it is not registered or run yet.
 
 
-## Update 2026-12-06: udp53 size finding
-- lab-udp53-ablation-20261206 (v1, full training set): size removal gives recall 0.000. This does NOT hold on the identical shard set: lab-udp53-same-set-20261206 gives 1.000 for v1 and v2 alike. The effect depends on which attack families are in training.
-- Copy removal (v2) does not change udp53 detection on the identical set.
-- Conclusion 'detection rests on size features' is not established. Superseded by lab-udp53-same-set-20261206.
+## Update 2026-12-06: udp53 size finding (corrected)
+- The earlier same-set result (lab-udp53-same-set-20261206) and the v2 size/ablation run (lab-udp53-v2-size-ablation-20261206) are INVALID: the fold included the held-out udp53 shards in training. Outputs moved to *-INVALID-training-bug.
+- Corrected rerun on the identical shard set (lab-udp53-same-set-rerun-20261206): removing size features drops udp53 recall to 0.000 on v1 AND on v2. The size dependence is not caused by frame copies.
+- Size-only model (M2): v1 recall 1.000, v2 recall 0.615 (both still pass the registered C1 and C2 criteria). Copy removal changes the size-only recall; to be checked.
+- The earlier conclusion 'depends on training families' is withdrawn: it came from the bug.
