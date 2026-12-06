@@ -1,6 +1,6 @@
 {
   "registration_id": "lab-udp-heldout-scoring-20261206",
-  "status": "preregistered_development_only",
+  "status": "run_informational",
   "date_utc": "2026-12-06",
   "purpose": "Score the held-out UDP v2 capture (request/response to 5400, varied sizes) with the registered boosting candidate lab-boost-candidate-20261206, without retraining or changing the threshold. Informational. Not promotion. Not a gate result.",
   "capture": {
@@ -34,5 +34,14 @@
     "Lab only; one stand; one new server port (5400).",
     "If the set is flagged like the UDP lab sets, the cause is the request/response shape, not the port."
   ],
-  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used.",
+  "result": {
+    "ingest": "real-udp-heldout-v2-w3600: 398 benign UDP flows (not 400: client sent 400 exchanges; 2 flows unexplained, not checked yet), 0 attack, 0 unlabelled, 0 excluded. Manifest outputs/lab/shards/real-udp-heldout-v2-w3600.manifest.json.",
+    "threshold": 0.04260282784952268,
+    "udp_flagged": "0 of 398 (Wilson 95 % upper 0.96 %)",
+    "tcp": "0 flows",
+    "reference": "Same model on benign-16 UDP 899 of 914; benign-13b UDP 120 of 480.",
+    "result_file": "outputs/lab/candidates/boost-udp-heldout-v2/boost-udp-heldout-v2-result.json"
+  },
+  "reading": "The registered model does not flag the new request/response UDP set (0 of 398). The UDP false positives therefore do not come from UDP request/response in general. Differences from benign-16 that may matter: the lab set on 5300 used a fixed short reply (resp: + 32 bytes); the new set uses varied replies of 64-1200 bytes on port 5400. One set cannot separate port from reply size. Not promotion; no gate status changed. Open: the 2 missing flows (398 vs 400 exchanges) are not explained yet."
 }
