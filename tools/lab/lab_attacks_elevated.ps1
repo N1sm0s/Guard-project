@@ -49,6 +49,7 @@ foreach ($sc in $scenarios) {
     # Unique per run: earlier runs overwrote captures that existing shards were built from.
     $etl = Join-Path $dir ($sc.id + "-" + $runStamp + ".etl")
     $pcap = Join-Path $dir ($sc.id + "-" + $runStamp + ".pcapng")
+    if ((Test-Path $pcap) -or (Test-Path $etl)) { Log ("refusing to overwrite existing capture for " + $sc.id); continue }
     Remove-Item $etl, $pcap -ErrorAction SilentlyContinue
     Assert-PktmonStopped
     pktmon start --capture --comp all --file-name $etl 2>&1 | Out-String | ForEach-Object { Log ("pktmon start: " + $_.Trim()) }
