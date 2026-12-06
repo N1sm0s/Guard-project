@@ -66,5 +66,24 @@
   },
   "run_status": "not run. Waiting for operator UAC via run_udp_sep_elevated.cmd.",
   "capture_file": "udp-sep-20261206T161838Z.pcapng",
-  "scoring_status": "registered before the run finishes; not yet run"
+  "scoring_status": "registered before the run finishes; not yet run",
+  "scripts_v2_amendment": {
+    "date_utc": "2026-12-06T16:30:00Z",
+    "reason": "Responder is not stopped by the v1 capture script; v2 adds a stop of this run responder in the finally block. Design, arms, criteria and scoring are unchanged.",
+    "status": "pre-registered, not run. Starts only after the current separation run (v1) has finished and its responder check passes.",
+    "scripts": {
+      "elevated_capture_v2": {
+        "path": "tools/lab/lab_udp_sep_v2_elevated.ps1",
+        "sha256": "F9B106B1EF01159AC41D25D5B2DFC001AC6E7371F76F85DA3D008D5C6D61C639"
+      },
+      "launcher_ps1_v2": {
+        "path": "tools/lab/run_udp_sep_v2_elevated.ps1",
+        "sha256": "41d25cfd6a4c310690ae6facb4e432ece1e91490e9f77578499ec7bb8be2bb02"
+      },
+      "launcher_cmd_v2": {
+        "path": "tools/lab/run_udp_sep_v2_elevated.cmd",
+        "sha256": "487ace91755b7a255345e9dbc6b3f2533381a0028c634e4734648d11135c5015"
+      }
+    }
+  }
 }
