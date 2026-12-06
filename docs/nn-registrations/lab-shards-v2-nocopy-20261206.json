@@ -33,5 +33,15 @@
   "script_sha256": "b4a0a9fd989db3463f36add746d24ad739ec7cb8ab8ab4f334dc2202303de5c4",
   "run_status": "not run",
   "test_decision": "No promotion. Research only.",
-  "script": "tools/lab/rebuild_shards_v2.py"
+  "script": "tools/lab/rebuild_shards_v2.py",
+  "amendments_after_first_results": [
+    {
+      "date_utc": "2026-12-06",
+      "made": "after the first 45 shards of the v2 run had been checked against the registered rule, and before any v2 experiment",
+      "change_acceptance_copies": "The expected dropped count is an independent recount with the same rule (a frame is a copy when its bytes repeat within 1 ms of the last kept copy). The rule 'total packets minus distinct frames' is withdrawn: it also counts identical frames that repeat more than 1 ms apart (for example DNS queries two seconds apart).",
+      "change_acceptance_flows_labels": "Flow and label counts are reported per shard and need not match v1. Any change is listed with its cause.",
+      "reason": "The registered rule rejected almost every shard for the wrong reason (legitimate repeats counted as copies). One real change was found: real-benign-14-ssh-w600 has 60 complete TCP flows in v2 against 59 in v1; the extra flow (first_seen 1796561514.2135, 33 log1p packets, 9.3 log1p bytes) is absent from v1 and is probably a flow that the copies kept open or merged in v1. This is not yet verified.",
+      "criteria_on_models_changed": false
+    }
+  ]
 }
