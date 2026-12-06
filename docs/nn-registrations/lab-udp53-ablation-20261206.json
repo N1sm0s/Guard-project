@@ -1,0 +1,30 @@
+{
+  "registration_id": "lab-udp53-ablation-20261206",
+  "status": "preregistered_design_not_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Decide whether udp53 detection rests on one group of features. Start from the udp53 leave-one-family-out check without destination_port_53 (lab-udp53-no-port-20261206: pass). Then remove one feature group at a time and repeat the same held-out check. Research only.",
+  "data": "Existing shards in outputs/lab/shards, read as stored.",
+  "base": "udp53 held out; training = other families plus background training shards; calibration real-benign-10-fix; background test sess-benign-08 and real-benign-09-fix; boost-v1 settings; destination_port_53 removed in every run.",
+  "groups_removed_one_at_a_time": {
+    "size": "raw columns 1, 2, 3, 8, 9, 12 (packet count, byte count, max direction bytes, bytes per packet, packet rate, packets times duration)",
+    "duration": "raw column 0 (duration)",
+    "direction": "raw column 10 (direction asymmetry)",
+    "ports_other": "raw columns 20 to 39, except 25 which is already removed (port and ephemeral-port flags)"
+  },
+  "criteria_per_run": {
+    "C1_recall": "Wilson 95% lower bound of the held-out udp53 detection rate is at least 0.50.",
+    "C2_background_fpr": "Wilson 95% upper bound of the false-positive rate on the 778 held-out background flows is at most 0.01."
+  },
+  "decision_rule": {
+    "all_groups_pass": "The udp53 detection does not rest on any single group. Result: the lab data show a signal spread over several groups. Next step is new data with a clear goal (other attack families and other benign hosts).",
+    "any_group_fails": "The detection depends on that group. Result: no lab run is started. Next step is to examine that group alone (what the attack flows share with each other and differ from background), using existing shards only."
+  },
+  "limitations": [
+    "A pass on all groups does not prove the attack is detected by attack behaviour: the groups overlap and the lab traffic is artificial.",
+    "Groups are chosen by hand from the feature names; other combinations are not tested.",
+    "Lab data from one attacker and one victim address."
+  ],
+  "script_sha256": "0a21ae44904b964039f18e6babfc5e6567bd0ba0ce97befb1b8d32fbd08fed5c",
+  "run_status": "not run",
+  "test_decision": "No promotion. Research only."
+}
