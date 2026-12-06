@@ -27,10 +27,10 @@
   "precondition": "Every shard used for training or evaluation must be rebuilt from its registered capture with the same parser hash. If any source capture is missing or its hash differs, the experiment stops; no partial sets.",
   "criteria": {
     "P1_primary_udp_false_positives": "Flagged UDP flows on the union of evaluation-only benign UDP sets (2390 flows) at the new threshold: point rate 1.0% or below.",
-    "P2_attack_recall": "Attack-test recall at the new threshold is at least the boost-v1 recall on the same attack test shards minus 0.02.",
+    "P2_attack_recall": "DESCRIPTIVE ONLY, not part of the pass/fail decision. Attack recall on the lab attack shards, reported with Wilson 95% bounds. All lab attack shards are in the training set of boost-v1 (train_lab_candidate_v4.ATTACK_SHARDS); no held-out attack set exists, so recall here is in-sample and cannot show that attacks are still detected.",
     "P3_tcp_false_positives": "Flagged TCP flows on real-benign-16-mixed-clean-w3600 TCP flows (778) are not higher than the boost-v1 count on the same flows."
   },
-  "decision_rule": "Pass only if P1, P2 and P3 all pass. A pass makes this a candidate for a further registration, not a promotion. Any failure is reported as a failure.",
+  "decision_rule": "Pass only if P1 and P3 both pass. P2 is reported but does not decide. A pass makes this a candidate for a further registration, not a promotion. Any failure is reported as a failure.",
   "reference_numbers": "boost-v1 on the same sets: benign-16 UDP 914/914 flagged, benign-13b UDP 120/480, held-out UDP v2 0/398, sep arms 0/299 and 0/299 (see the registrations for these runs).",
   "limitations": [
     "Lab traffic from one attacker and one victim address; the pair key is almost always the same pair, so bag context is narrow.",
@@ -47,5 +47,14 @@
     "criteria_changed": false,
     "threshold_rule_changed": false,
     "run_status": "no run has happened; amendment recorded before any run"
-  }
+  },
+  "amendments_before_run": [
+    {
+      "date_utc": "2026-12-06",
+      "change": "P2 changed from pass/fail to descriptive; decision rule now P1 and P3 only.",
+      "reason": "The registration referred to attack test shards named in the boost-v1 manifest, but the manifest lists none. All lab attack shards are in boost-v1 training, so no held-out attack set exists to test recall honestly.",
+      "criteria_P1_P3_changed": false,
+      "run_status": "no run has happened"
+    }
+  ]
 }
