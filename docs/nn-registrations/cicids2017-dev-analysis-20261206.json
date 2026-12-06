@@ -1,0 +1,21 @@
+{
+  "registration_id": "cicids2017-dev-analysis-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Development only: operating point (threshold) and per-attack-family recall of gradient boosting on split v2 validation. Not a test result.",
+  "parent_split": "docs/nn-registrations/cicids2017-split-v2-20261203.json",
+  "script": {
+    "path": "tools/cicids2017_dev_analysis.py",
+    "sha256": "6ededef047fc792753774dc555179abc6f3db5e08b8a5faac4b4264576981184",
+    "imports": "tools/cicids2017_baselines.py (aefbe2fb40a29157bf3cfa5203e31808f94d7a734d2147b76a477a5d0239d9f4), tools/cicids2017_baselines_v2.py (ef48ed825152c51e9677484071ae1046cdddf9d35dfe37e3fc463c41aff67cbd)"
+  },
+  "model": "gradient_boosting with the v1 baseline settings (HistGradientBoosting, 200 iterations, lr 0.1, balanced, seed 1907)",
+  "thresholds": {
+    "rule": "threshold = quantile of TRAINING benign scores at q, for q in {0.9975, 0.999, 0.9995, 0.9999}",
+    "why": "The threshold never depends on validation labels; validation is only used to report recall and FPR at each q."
+  },
+  "per_family": "recall per CSV Label on the validation half of Wednesday, with Wilson 95% intervals",
+  "selection_rule_for_any_future_test": "Choose one q BEFORE the test: the largest recall among q values with validation FPR <= 0.5% (stricter than the gate limit of 1%, to keep margin). This rule is written now and must not be changed after this run.",
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026)."
+}
