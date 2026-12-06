@@ -14,6 +14,17 @@ $progress = Join-Path $dir "benign16-run.txt"
 function Log($text) { $text | Out-File -FilePath $progress -Append -Encoding utf8 }
 function Utc { (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ") }
 function Journal($obj) { ($obj | ConvertTo-Json -Compress) | Out-File -FilePath (Join-Path $dir "session-log.jsonl") -Append -Encoding utf8 }
+# Hard limit per SSH login: ConnectTimeout does not stop a session that connects and then hangs (06.12.2026: one login
+# hung for 5+ minutes and stopped the phase). The process is killed after 15 s and the loop continues.
+function Invoke-SshLoginTimed {
+    $outFile = Join-Path $env:TEMP "benign16-ssh-out.txt"
+    $errFile = Join-Path $env:TEMP "benign16-ssh-err.txt"
+    $p = Start-Process -FilePath "ssh.exe" -ArgumentList @('-i', $key, '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', 'pavel2@172.20.0.10', 'hostname') -PassThru -WindowStyle Hidden -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+    if ($p.WaitForExit(15000)) { $p.Refresh(); return [int]$p.ExitCode }
+    try { $p.Kill() } catch { }
+    Log ("ssh timeout: killed after 15 s at " + (Utc))
+    return -1
+}
 Remove-Item $progress -ErrorAction SilentlyContinue
 
 $activity = "independent lab background: UDP request/response (DNS-like) from attacker VM, HTTP GET phase and SSH login phase from lab host, lab only"
@@ -80,8 +91,8 @@ try {
     $phases.ssh_start = Utc
     $sshLogins = 0
     for ($i = 1; $i -le 400; $i++) {
-        & ssh -i $key -o BatchMode=yes -o ConnectTimeout=5 pavel2@172.20.0.10 "hostname >/dev/null" 2>$null
-        if ($LASTEXITCODE -eq 0) { $sshLogins++ }
+        $sshRc = Invoke-SshLoginTimed
+        if ($sshRc -eq 0) { $sshLogins++ }
         if ($i % 50 -eq 0) { Log ("ssh progress " + $i + " ok " + $sshLogins + " at " + (Utc)) }
         Start-Sleep -Milliseconds 1500
     }

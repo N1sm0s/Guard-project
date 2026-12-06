@@ -5,7 +5,7 @@
   "purpose": "Independent lab background set for the false-positive check. The earlier background sets (benign-13b UDP, benign-14 SSH, benign-15 HTTP) were too small (60-480 flows) and did not give the 381-flow bound per protocol. Research only. Not promotion. Not a gate result.",
   "script": {
     "path": "tools/lab/lab_benign16_mixed_elevated.ps1",
-    "sha256": "bc42b09bf5ba44dad3d77214b29c649cd9beb0db8a08432d7ee1175cc265c8f3"
+    "sha256": "336fbd0165c3590bb78bce70164216e4e6ed20039f2fc446640dd9f80190e2e9"
   },
   "scenario": {
     "udp": "UDP request/response (DNS-like) from attacker VM 172.20.0.5 to 172.20.0.10:5300, responder pavel2, client 1260 s, concurrent.",
@@ -28,6 +28,10 @@
     {
       "script_sha256": "bc42b09bf5ba44dad3d77214b29c649cd9beb0db8a08432d7ee1175cc265c8f3",
       "change": "Start-Transcript to outputs/lab/session/benign-16-transcript-<stamp>.txt; progress lines every 50 requests/logins; abort reason logged. No change to scenario, filters, label rules or decision rule."
+    },
+    {
+      "script_sha256": "336fbd0165c3590bb78bce70164216e4e6ed20039f2fc446640dd9f80190e2e9",
+      "change": "Each SSH login runs as a separate process with a 15 s hard limit (killed on timeout); the loop continues. Second attempt (bc42b09b) stopped in the SSH phase on a login that hung 5+ minutes. Scenario, filters, label rules and decision rule unchanged."
     }
   ]
 }
