@@ -1,0 +1,61 @@
+{
+  "registration_id": "lab-family-holdout-20261206",
+  "status": "preregistered_design_not_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Check whether the lab attack detector transfers to an attack family it has not seen in training (leave-one-family-out), and whether its false-positive rate on held-out lab background stays low. Research only: no promotion, no change to the app or to boost-v1.",
+  "background": "All lab attack shards come from one attacker and one victim. Attack families differ in protocol and port: sess-udp-03, seg-68b743878383 and seg-96dc621453ef are UDP to port 53 (checked: port_53 share 1.00). Previous results (boost-v1) are in-sample for attacks because all families were in training.",
+  "data": "Existing shards in outputs/lab/shards, not rebuilt (their source hashes were checked when they were built). Shards are read as stored.",
+  "families": {
+    "udp53": [
+      "sess-udp-03",
+      "seg-68b743878383",
+      "seg-96dc621453ef"
+    ],
+    "flood": [
+      "real-flood-02",
+      "real-flood-03"
+    ],
+    "scan": [
+      "real-scan-01",
+      "real-scan-02",
+      "real-scan-03",
+      "real-scan-04",
+      "real-scan-01-r2",
+      "real-scan-02-r2",
+      "real-scan-03-r2"
+    ],
+    "ssh": [
+      "real-ssh-01",
+      "real-ssh-02"
+    ]
+  },
+  "exclusions": [
+    "none. real-flood-02 is used as stored: this run reads existing shards and does not rebuild them from sources, so the missing source capture recorded for the window host-pair run does not block it."
+  ],
+  "split": {
+    "method": "leave-one-family-out: for each family f, train on the other three families plus the background training shards, then test on f.",
+    "background_train": "BACKGROUND_TRAIN list in tools/lab/train_lab_candidate_v4.py (unchanged)",
+    "calibration": "real-benign-10-fix (threshold = 99.75th percentile of its scores; not in training)",
+    "background_test": [
+      "sess-benign-08",
+      "real-benign-09-fix"
+    ],
+    "learner": "HistGradientBoostingClassifier, boost-v1 settings (max_iter 200, learning_rate 0.1, max_leaf_nodes 31, class_weight balanced, random_state 1907), on the 33 kept base features",
+    "scripts": "tools/lab/family_holdout_score.py (hash recorded below)"
+  },
+  "criteria": {
+    "C1_recall": "For each family with at least 1000 attack flows (udp53, flood, scan), the Wilson 95% lower bound of its held-out detection rate is at least 0.50. ssh (85 flows) is reported descriptively only.",
+    "C2_background_fpr": "On the held-out background (sess-benign-08 and real-benign-09-fix together, 778 flows) in each fold, the Wilson 95% upper bound of the false-positive rate is at most 0.01."
+  },
+  "decision_rule": "Pass only if C1 and C2 hold in all folds. A fail is reported as a fail, with the family that failed. A pass is a research result, not a promotion.",
+  "reference_numbers": "boost-v1 check background: 2/778 flagged, Wilson 95% upper 0.0093 (the training-fit numbers in its manifest are in-sample and not comparable to this).",
+  "limitations": [
+    "One attacker and one victim address; every family is artificial lab traffic.",
+    "udp53 is the largest family (about 154k flows); holding it out removes almost all UDP attack examples from training in that fold.",
+    "ssh has 85 flows, so its recall estimate is weak.",
+    "No real-world benign traffic; false-positive results say nothing about production."
+  ],
+  "script_sha256": "670126b7fa457a48ef143b6ec3fb9dcc5748f8dfea46be1f8f141513493d5dee",
+  "run_status": "not run",
+  "test_decision": "No promotion. Research only."
+}
