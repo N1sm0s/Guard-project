@@ -46,3 +46,9 @@ Criteria and decisions are in each file. Nothing here promotes a model. Friday t
 - **lab-udp-heldout-background-20261206**: status text still describes v2 as "registered, not run"; v2 has run and is scored in lab-udp-heldout-scoring-20261206.
 - The CIC and threshold-grid files were not re-checked in this session; their status is what the file says.
 - Capture scripts that do not stop their own responder: `lab_udp_sep_elevated.ps1` (running, unchanged) and `lab_udp_heldout_v2_elevated.ps1`. The new `lab_udp_sep_v2_elevated.ps1` (sha256 F9B106B1EF01159AC41D25D5B2DFC001AC6E7371F76F85DA3D008D5C6D61C639) adds the responder stop; it is not registered or run yet.
+
+
+## Update 2026-12-06: udp53 size finding
+- lab-udp53-ablation-20261206 (v1, full training set): size removal gives recall 0.000. This does NOT hold on the identical shard set: lab-udp53-same-set-20261206 gives 1.000 for v1 and v2 alike. The effect depends on which attack families are in training.
+- Copy removal (v2) does not change udp53 detection on the identical set.
+- Conclusion 'detection rests on size features' is not established. Superseded by lab-udp53-same-set-20261206.

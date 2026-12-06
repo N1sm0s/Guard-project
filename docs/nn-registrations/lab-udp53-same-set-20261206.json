@@ -12,5 +12,11 @@
   ],
   "script_sha256": "43146f72b4f5f7f506a349eee8af9472bac3958166eaff2bc6cdf91ef6393ffe",
   "run_status": "not run",
-  "test_decision": "No promotion. No new lab captures. Research only."
+  "test_decision": "No promotion. No new lab captures. Research only.",
+  "result": {
+    "recorded_utc": "2026-12-06",
+    "result_file": "outputs/lab/candidates/udp53-same-set/udp53-same-set-result.json",
+    "summary": "On the identical shard set, v1 and v2 give recall 1.000 in every ablation, including size removal. Copy removal does not change udp53 detection on this set. The v1 drop to 0.000 with size removed (lab-udp53-ablation-20261206) is reproduced only with the full v1 training set (flood-02, scan-01/02/03, ssh-01, sess-benign-07 included); it is a training-set effect. The background criteria C2 change between runs by one or two flows on 778 background flows.",
+    "consequence": "The conclusion that detection rests on size features is not established: it depends on which families are in training. Earlier summaries that said so are superseded by this record."
+  }
 }
