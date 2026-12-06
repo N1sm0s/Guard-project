@@ -1,0 +1,17 @@
+{
+  "registration_id": "lab-training-composition-nosize-20261206",
+  "status": "preregistered_design_not_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Test whether the flood-03 dependence found in lab-training-composition-20261206 is carried by the size features. The composition study showed udp53 held-out recall 0.000 without flood-03 (T3) and 1.000 with it (T1). Repeat both, with the six size features removed as well as destination_port_53.",
+  "data": "outputs/lab/shards_v2 only (copy-free). Same compositions T1 to T4, held-out udp53, background and criteria C1 and C2 as lab-training-composition-20261206. T5 is not run: it was not a valid reference there.",
+  "features": "33 kept base features minus destination_port_53 minus the six size features (raw columns 1, 2, 3, 8, 9, 12).",
+  "learner": "HistGradientBoostingClassifier, boost-v1 settings",
+  "decision_rule": {
+    "flood_dependence_is_size": "T3 still gives recall about 0 while T1 still gives high recall: the flood dependence is not carried by size features; the composition effect is about flood-03 traffic in general.",
+    "flood_dependence_is_not_size": "T1 falls to low recall without size: detection relied on size, and the T1 result without size is the answer.",
+    "no_flood_effect_without_size": "T1 and T3 both low: the udp53 detection without size features does not work in this lab data."
+  },
+  "script_sha256": "f61e38c0b259e990d76f8baaf2dbf304f70364f46c839db0937cdff19ec43e09",
+  "run_status": "not run",
+  "test_decision": "No promotion. No new lab captures. Research only."
+}
