@@ -1,0 +1,42 @@
+{
+  "registration_id": "transfer-cic-to-unsw-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "purpose": "External check on NEW attack families: train on CIC-IDS2017 training rows, evaluate on UNSW-NB15. Not the Friday test; not a gate result; research only.",
+  "external_dataset": {
+    "name": "UNSW-NB15 training set (UNSW_NB15_training-set.csv, 175,341 rows, 45 columns)",
+    "source": "Hugging Face Mouwiya/UNSW-NB15, file UNSW_NB15_training-set.csv (unofficial copy of the UNSW-NB15 training split)",
+    "size_bytes": 32293018,
+    "sha256": "bec7dd5ec88dc2a0ccc7a07879d338395ed7421750f675fd0339e07dfe0648fa",
+    "local_path": "data/raw/unsw-nb15/UNSW_NB15_training-set.csv (git-ignored)",
+    "not_in_registry": "No UNSW capture is listed in docs/nn-used-holdouts.json; this is the first use of UNSW in this project."
+  },
+  "script": {
+    "path": "tools/transfer_cic_to_unsw.py",
+    "sha256": "81323535e3c66ba106cdfc21daef897ba6a543ed5ea0825ded0692ab05becc6f",
+    "imports": "tools/cicids2017_baselines.py (aefbe2fb40a29157bf3cfa5203e31808f94d7a734d2147b76a477a5d0239d9f4), tools/cicids2017_baselines_v2.py (ef48ed825152c51e9677484071ae1046cdddf9d35dfe37e3fc463c41aff67cbd), tools/cicids2017_nn_v2.py (fba79b680c49f3da9e200ec259cbd68fe4ad43210e132bd3cb559cfe6b06497f)"
+  },
+  "features_shared_by_meaning": {
+    "count": 12,
+    "cic": ["Flow Duration (us)", "Total Fwd Packets", "Total Backward Packets", "Total Length of Fwd Packets", "Total Length of Bwd Packets", "Fwd Packet Length Mean", "Bwd Packet Length Mean", "Flow Bytes/s", "Flow Packets/s", "Flow IAT Mean", "Fwd IAT Mean", "Bwd IAT Mean"],
+    "unsw_mapping": {
+      "Flow Duration": "dur * 1e6 (seconds to microseconds)",
+      "Total Fwd Packets": "spkts",
+      "Total Backward Packets": "dpkts",
+      "Total Length of Fwd Packets": "sbytes",
+      "Total Length of Bwd Packets": "dbytes",
+      "Fwd / Bwd Packet Length Mean": "smean / dmean",
+      "Flow Bytes/s": "(sbytes + dbytes) / dur, 0 if dur = 0",
+      "Flow Packets/s": "(spkts + dpkts) / dur, 0 if dur = 0",
+      "Flow IAT Mean / Fwd IAT Mean / Bwd IAT Mean": "dur / (spkts + dpkts - 1) in microseconds, 0 if one packet; the same value for all three because UNSW has no per-direction gap"
+    },
+    "caveat": "Approximate mapping. The three IAT features are identical for UNSW rows, so they carry less information there than in CIC. Results show transfer under this mapping only."
+  },
+  "train": "CIC-IDS2017 Monday + Tuesday + Wednesday rows 0-50% (split v2 training rows), all labels, 12 features; benign = BENIGN",
+  "eval": "all UNSW rows; attack = label 1; FPR on attack_cat Normal rows",
+  "models": ["gradient_boosting (v1 settings, seed 1907)", "mlp_128_64 (v2 settings, 8 epochs, seed 1907)"],
+  "threshold": "99.75th percentile of CIC TRAINING benign scores (fixed before UNSW is scored; never re-tuned on UNSW)",
+  "decision_rule": "Reported per attack category with Wilson 95% intervals. No pass/fail: the result says whether a CIC-trained model transfers to these families under this mapping. Any change of mapping or threshold after seeing UNSW results is a new registration.",
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+}
