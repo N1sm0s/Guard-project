@@ -7,11 +7,13 @@ import os
 import subprocess
 import tempfile
 import unittest
+import uuid
 from pathlib import Path
 from unittest.mock import patch
 
 from integrityguard import pktmon_capture as pc
 from integrityguard import pktmon_segment as seg
+from integrityguard.pktmon_lock import PktmonLock
 
 
 def _completed(text="", returncode=0):
@@ -58,7 +60,10 @@ class StopFlagTests(unittest.TestCase):
 
     def test_capture_returns_before_pktmon_when_stop_requested(self):
         pc.request_capture_stop()
-        with patch.object(pc, "_is_admin", return_value=True), patch.object(pc, "_run") as run:
+        # Own free mutex name: the real one may be held by a live lab capture.
+        unique_lock = lambda: PktmonLock(name=f"Local\\IntegrityGuardPktmonTest-{uuid.uuid4().hex}")
+        with patch.object(pc, "PktmonLock", unique_lock), \
+                patch.object(pc, "_is_admin", return_value=True), patch.object(pc, "_run") as run:
             result = pc.capture_header_segment(30)
         self.assertEqual(result["status"], "cancelled")
         run.assert_not_called()
