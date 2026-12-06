@@ -1,0 +1,18 @@
+{
+  "registration_id": "unsw-only-indomain-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Per-source reference: how well gradient boosting separates attacks from normal traffic when trained and tested on UNSW-NB15 only (same 12 shared features). This is the in-domain ceiling for one source, not a cross-source result.",
+  "script": {
+    "path": "tools/unsw_only_indomain.py",
+    "sha256": "7bf7911145daeae8a9f711a8f346d87b8bc7a5d7ec48d6607d83cf7265fdf526",
+    "imports": "tools/cicids2017_baselines.py (aefbe2fb40a29157bf3cfa5203e31808f94d7a734d2147b76a477a5d0239d9f4), tools/combined_cic_unsw.py (3e4c44a26473dbae3a9329a8a94cee53d305bb3f8eaea64ca95291d8db87cc39), tools/transfer_cic_to_unsw.py (81323535e3c66ba106cdfc21daef897ba6a543ed5ea0825ded0692ab05becc6f)"
+  },
+  "data": "UNSW-NB15 training CSV only (data/raw/unsw-nb15/UNSW_NB15_training-set.csv). Stratified 50/50 split, seed 1907 (cu.unsw_stratified_split). CIC is not loaded.",
+  "model": "Gradient boosting (v1.fit_boosting: balanced, 200 iterations, learning rate 0.1, seed 1907) trained on the UNSW training half.",
+  "threshold_rule": "Q = 0.995 applied to this model's own TRAINING benign scores (same quantile as the adopted CIC-only development point). Not re-tuned on the evaluation half.",
+  "evaluation": "UNSW evaluation half; recall and FPR with Wilson 95% intervals; per-category recall reported.",
+  "decision_rule": "Informational only. No promotion or threshold change follows from this run. It sets a per-source reference against which the cross-source results are read.",
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used. CIC is not loaded."
+}
