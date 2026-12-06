@@ -1,0 +1,20 @@
+{
+  "rule_id": "lab-udp-heldout-v2-20261206",
+  "publisher_reference": "Operator journal of udp-heldout v2 (run 06.12.2026 15:27:55-15:48:01Z, session-log.jsonl). Pre-registration lab-udp-heldout-scoring-20261206.",
+  "default": "exclude",
+  "rules": [
+    {
+      "label": "benign",
+      "protocol": "udp",
+      "ip_src": [
+        "172.20.0.5"
+      ],
+      "ip_dst": [
+        "172.20.0.10"
+      ],
+      "note": "udp-heldout-v2 request/response to 5400",
+      "time_from": 1796570870,
+      "time_to": 1796572086
+    }
+  ]
+}

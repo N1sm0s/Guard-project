@@ -1,0 +1,38 @@
+{
+  "registration_id": "lab-udp-heldout-scoring-20261206",
+  "status": "preregistered_development_only",
+  "date_utc": "2026-12-06",
+  "purpose": "Score the held-out UDP v2 capture (request/response to 5400, varied sizes) with the registered boosting candidate lab-boost-candidate-20261206, without retraining or changing the threshold. Informational. Not promotion. Not a gate result.",
+  "capture": {
+    "file": "outputs/lab/session/udp-heldout-20261206T152749Z.pcapng",
+    "sha256": "00028ad525ae6ddb10b642bd71fc735b8b2360812de2b3f34cecf719430feb97",
+    "run": "lab-udp-heldout-background-20261206 run 2 (v2), 15:27:55-15:48:01Z, 400 of 400 replies"
+  },
+  "label_rule": {
+    "file": "outputs/lab/session/r2-udp-heldout-v2-rules.json",
+    "sha256": "07a78d798707c979d4eb6ac281a27f777bb5fc8f7f902055a53851862fdb07c1",
+    "method": "benign: udp ip_src 172.20.0.5 -> ip_dst 172.20.0.10 inside the journal window (+/- 5 s). Default exclude."
+  },
+  "scripts": {
+    "ingest": {
+      "file": "tools/lab/ingest_udp_heldout_v2.py",
+      "sha256": "e6de3ec1da372b9c91947757e7395e3d261a76af001153dfbd6bdadf4091ccdf"
+    },
+    "score": {
+      "file": "tools/lab/score_udp_heldout_v2.py",
+      "sha256": "7ff8c64d39d52f783b7a40bd1074b498ac425798fcba23b0db516dc5cc0c2509"
+    }
+  },
+  "shard": "outputs/lab/shards/real-udp-heldout-v2-w3600.npz (role dev, window 3600 s, feature_version 10)",
+  "model": "Registered boosting candidate lab-boost-candidate-20261206 (script sha b45c44d9...06e2). The score script retrains the same way and must reproduce threshold 0.04260282784952268 exactly; otherwise it stops.",
+  "criteria": {
+    "primary": "UDP flows flagged at the registered threshold, with Wilson 95 % upper bound.",
+    "reference": "benign-16 UDP 899 of 914; benign-13b UDP 120 of 480 (same model).",
+    "informational_only": "No pass or fail is declared. The threshold, split and criteria are not changed from this set."
+  },
+  "limitations": [
+    "Lab only; one stand; one new server port (5400).",
+    "If the set is flagged like the UDP lab sets, the cause is the request/response shape, not the port."
+  ],
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+}
