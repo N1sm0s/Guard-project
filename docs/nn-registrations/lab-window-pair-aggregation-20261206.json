@@ -1,0 +1,43 @@
+{
+  "registration_id": "lab-window-pair-aggregation-20261206",
+  "status": "preregistered_design_not_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Test whether per-window host-pair context (flows of the same protocol between the same two addresses in the same 3600 s window) reduces UDP false positives on clean lab traffic without losing attack recall. Research only: no promotion, no change to the app or to the registered boost-v1 candidate.",
+  "background": "Registered boost-v1 (outputs/lab/candidates/boost-v1) flags 914/914 clean UDP flows on benign-16 and 120/480 on benign-13b. Per-flow features cannot tell a single lab UDP exchange from an attack flow. Sources: Hindy et al. (arXiv 2103.04208) bundles of flows; Pevny and Dedic (arXiv 2002.04059) multiple-instance aggregation with mean and max.",
+  "data_availability": "The shards store 46 per-flow features, label, window and first_seen but not endpoint addresses. The aggregator (integrityguard/network_packet_flows.py) keeps originator_ip and responder_ip per flow; the pair key is recovered by re-ingesting the existing captures with the same parser and label rules. No new capture is needed.",
+  "design": {
+    "bag_key": "(window, protocol, unordered pair of endpoint addresses)",
+    "added_features": [
+      "bag_size: number of flows in the bag",
+      "bag_distinct_responder_ports: distinct responder ports in the bag",
+      "bag_mean_k and bag_max_k for each of the 33 kept features (k = 1..33), computed over the bag"
+    ],
+    "learner": "HistGradientBoostingClassifier, settings as boost-v1 (max_iter 200, learning_rate 0.1, max_leaf_nodes 31, class_weight balanced, random_state 1907)",
+    "training": "Same training attack and background shards as boost-v1 (imported from train_lab_candidate_v4.py), re-ingested with bag features. Calibration shard real-benign-10-fix and the test shards sess-benign-08, real-benign-09-fix are as in boost-v1.",
+    "threshold": "99.75th percentile of calibration-background scores of the new model (same rule as boost-v1), computed before any evaluation set is scored.",
+    "evaluation_only_sets": [
+      "real-benign-16-mixed-clean-w3600 (UDP 914 flows, TCP 778 flows)",
+      "real-benign-13b-full (480 UDP flows)",
+      "real-udp-heldout-v2-w3600 (398 UDP flows)",
+      "real-udp-sep-a-w3600 (299 UDP flows)",
+      "real-udp-sep-b-w3600 (299 UDP flows)"
+    ],
+    "attack_test_sets": "The attack test shards named in boost-v1-manifest.json (not reproduced here)."
+  },
+  "precondition": "Every shard used for training or evaluation must be rebuilt from its registered capture with the same parser hash. If any source capture is missing or its hash differs, the experiment stops; no partial sets.",
+  "criteria": {
+    "P1_primary_udp_false_positives": "Flagged UDP flows on the union of evaluation-only benign UDP sets (2390 flows) at the new threshold: point rate 1.0% or below.",
+    "P2_attack_recall": "Attack-test recall at the new threshold is at least the boost-v1 recall on the same attack test shards minus 0.02.",
+    "P3_tcp_false_positives": "Flagged TCP flows on real-benign-16-mixed-clean-w3600 TCP flows (778) are not higher than the boost-v1 count on the same flows."
+  },
+  "decision_rule": "Pass only if P1, P2 and P3 all pass. A pass makes this a candidate for a further registration, not a promotion. Any failure is reported as a failure.",
+  "reference_numbers": "boost-v1 on the same sets: benign-16 UDP 914/914 flagged, benign-13b UDP 120/480, held-out UDP v2 0/398, sep arms 0/299 and 0/299 (see the registrations for these runs).",
+  "limitations": [
+    "Lab traffic from one attacker and one victim address; the pair key is almost always the same pair, so bag context is narrow.",
+    "The threshold rule and the learner are unchanged from boost-v1; only the features differ.",
+    "No labelled real-world benign traffic; the result says nothing about production false positives."
+  ],
+  "scripts": {},
+  "run_status": "not run",
+  "test_decision": "No promotion. Friday test not run (user decision 06.12.2026). Research only."
+}
