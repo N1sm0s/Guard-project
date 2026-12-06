@@ -1,0 +1,33 @@
+{
+  "registration_id": "lab-udp-heldout-background-20261206",
+  "status": "preregistered_design_only",
+  "date_utc": "2026-12-06",
+  "purpose": "Held-out UDP normal background with request/response exchanges that differ from the existing lab UDP shapes: a new server port, varied response sizes. Used only to score the registered boosting candidate (lab-boost-candidate-20261206). Research only. Not promotion. Not a gate result.",
+  "diagnosis_motivating_design": "Passed UDP normal flows were one-way (is_udp_no_response 96 %); flagged flows were request/response to responder port 5300, the same shape as the UDP attack shard sess-udp-03. Ports 53 and 5300 are not used in this design.",
+  "design": {
+    "protocol": "UDP request/response",
+    "attacker_client": "172.20.0.5 (pavel)",
+    "victim_server": "172.20.0.10 (pavel2)",
+    "server_port": 5400,
+    "exchanges": 400,
+    "spacing_seconds": 3,
+    "response_size_bytes": "uniform random 64 to 1200, seed 1907",
+    "request_size_bytes": "uniform random 64 to 512, seed 1907",
+    "label": "benign",
+    "label_rule": "ip_src 172.20.0.5 within the capture window (same form as r2-benign16-rules)",
+    "script": "not yet written; its sha256 will be added to this registration before the first run"
+  },
+  "split": {
+    "threshold_calibration": "real-benign-10-fix (unchanged, not re-tuned)",
+    "use": "held-out scoring only, with the registered boosting candidate. No retraining, no threshold change, no criteria change from this set.",
+    "reference_results": "Registered boosting: test 2/778; benign-16 UDP 899/914; benign-13b 120/480."
+  },
+  "primary_metric": "flagged count on the new UDP set at the calibrated threshold, with Wilson 95 % upper bound.",
+  "pass_rule_informational": "None. This set informs whether the UDP gap depends on the lab UDP shape. No pass or fail is declared.",
+  "limitations": [
+    "Lab only; one stand; artificial traffic.",
+    "One new port; does not cover all UDP services.",
+    "If the set is flagged, the cause may be the request/response shape, not the port: a separate test would be needed."
+  ],
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+}
