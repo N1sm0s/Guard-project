@@ -1,6 +1,7 @@
 """Lab-only UDP request client (benign DNS-like lookups): new source port per request, waits for reply."""
-import socket, time
-end = time.time() + 600
+import socket, sys, time
+DURATION = float(sys.argv[1]) if len(sys.argv) > 1 else 600.0  # seconds; default unchanged for benign-13
+end = time.time() + DURATION
 n = 0
 while time.time() < end:
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
