@@ -189,6 +189,28 @@ def _load_checkpoint_uncached(path: Path):
     return checkpoint
 
 
+def feature_influence(model, vector, feature_names, top_k: int = 5, block_index: int = 1) -> list:
+    """Per-verdict explanation by occlusion: for each feature, how much the BLOCK probability
+    changes when that feature is set to 0 (the training mean in normalized space).
+    Returns the top_k features by absolute influence. Positive influence means the feature
+    pushes the verdict toward BLOCK. Read-only; the model is not changed."""
+    import torch
+
+    def p_block(values):
+        with torch.no_grad():
+            logits = model(torch.tensor([values], dtype=torch.float32))
+            return torch.softmax(logits, dim=1)[0, block_index].item()
+
+    base = p_block(list(vector))
+    rows = []
+    for i, name in enumerate(feature_names):
+        occluded = list(vector)
+        occluded[i] = 0.0
+        rows.append({"feature": name, "influence": round(base - p_block(occluded), 4)})
+    rows.sort(key=lambda row: abs(row["influence"]), reverse=True)
+    return rows[:top_k]
+
+
 def assess_network_with_classifier(snapshot: dict, app_state: dict, checkpoint_path: Path) -> dict:
     """Score one real telemetry snapshot with the local network classifier.
 
@@ -248,5 +270,6 @@ def assess_network_with_classifier(snapshot: dict, app_state: dict, checkpoint_p
         "enforcement_applied": False,
         "features": features, "feature_version": FEATURE_VERSION,
         "class_probabilities": {"ALLOW": round(p_allow, 3), "BLOCK": round(p_block, 3)},
+        "top_features": feature_influence(checkpoint["_model"], vector, FEATURE_NAMES, top_k=5),
         "trained_at_utc": checkpoint.get("trained_at_utc"),
     }

@@ -103,6 +103,49 @@ def test_load_checkpoint_rejects_wrong_feature_version(tmp_path):
     assert load_checkpoint(path) is None
 
 
+def test_feature_influence_ranks_dominant_feature_first():
+    import torch
+    from torch import nn
+    from integrityguard.network_classifier import feature_influence
+    n = len(FEATURE_NAMES)
+    model = nn.Sequential(nn.Linear(n, 2))  # classes ALLOW, BLOCK; BLOCK is index 1
+    with torch.no_grad():
+        model[0].weight.zero_()
+        model[0].bias.zero_()
+        model[0].weight[1, 2] = 5.0  # BLOCK logit depends only on feature 2
+    vector = [0.0] * n
+    vector[2] = 1.0
+    top = feature_influence(model, vector, list(FEATURE_NAMES), top_k=3)
+    assert len(top) == 3
+    assert top[0]["feature"] == FEATURE_NAMES[2]
+    assert top[0]["influence"] > 0
+    assert all(item["influence"] == 0 for item in top[1:])
+
+
+def test_assess_with_trained_checkpoint_reports_top_features(tmp_path):
+    import torch
+    from torch import nn
+    from integrityguard.network_classifier import FEATURE_VERSION
+    path = tmp_path / "trained_ok.pt"
+    model = nn.Sequential(nn.Linear(len(FEATURE_NAMES), 16), nn.ReLU(),
+                          nn.Linear(16, 8), nn.ReLU(), nn.Linear(8, 2))
+    torch.save({
+        "feature_version": FEATURE_VERSION, "label_source": "evidence_attached_single_adjudicator_host_snapshot_v1",
+        "feature_names": list(FEATURE_NAMES), "classes": ["ALLOW", "BLOCK"],
+        "state_dict": model.state_dict(), "arch": None,
+        "mean": [0.0] * len(FEATURE_NAMES), "std": [1.0] * len(FEATURE_NAMES),
+        "n_samples": 50, "class_counts": {"ALLOW": 30, "BLOCK": 20},
+        "caveat": "test checkpoint",
+    }, path)
+    snapshot = {"active_connection_count": 1, "remote_endpoints": []}
+    result = assess_network_with_classifier(snapshot, {}, path)
+    assert result["insufficient_evidence"] is False
+    top = result["top_features"]
+    assert len(top) == 5
+    assert all({"feature", "influence"} <= set(item) for item in top)
+    assert {item["feature"] for item in top} <= set(FEATURE_NAMES)
+
+
 def test_assess_rejects_legacy_three_class_checkpoint(tmp_path):
     """Old model decisions are not compatible with the reviewed binary schema."""
     import torch
