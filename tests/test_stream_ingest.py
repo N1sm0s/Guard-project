@@ -120,6 +120,22 @@ def test_label_rule_first_match_and_cidr():
         si.LabelRule({"rule_id": "r", "publisher_reference": "d", "rules": [{"label": "x"}]})
 
 
+def test_ingest_reports_flow_endpoints_for_kept_rows(tmp_path):
+    src = tmp_path / "c.pcap"; src.write_bytes(_pcap(_session()))
+    rule = _rule(tmp_path, default="benign")
+    seen = []
+    si.ingest_capture(source=str(src), source_id="fx-endpoints", role="dev", label_rule_path=rule,
+                      out_dir=tmp_path / "out",
+                      on_kept_flow=lambda flow, index: seen.append(
+                          (index, flow["originator_ip"], flow["responder_ip"],
+                           flow["protocol"], flow["responder_port"])))
+    assert len(seen) == 2
+    assert sorted(protocol for _, _, _, protocol, _ in seen) == ["tcp", "udp"]
+    assert all(index == 0 for index, *_ in seen)
+    udp = [row for row in seen if row[3] == "udp"][0]
+    assert udp[1] == C and udp[2] == B and udp[4] == 53
+
+
 def test_ingest_writes_shard_without_addresses_and_loads(tmp_path):
     src = tmp_path / "c.pcap.gz"; src.write_bytes(gzip.compress(_pcap(_session())))
     rule = _rule(tmp_path, rules=[{"label": "attack", "ip_any": [C]},

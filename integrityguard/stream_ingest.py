@@ -461,7 +461,8 @@ def ingest_capture(*, source: str, source_id: str, role: str, label_rule_path: P
                    expected_sha256: str | None = None, expected_md5: str | None = None,
                    window_seconds: float = DEFAULT_WINDOW_SECONDS,
                    max_bytes: int | None = None, metadata: dict | None = None,
-                   feature_version: int = 10, dedupe_same_timestamp: bool = False) -> dict:
+                   feature_version: int = 10, dedupe_same_timestamp: bool = False,
+                   on_kept_flow=None) -> dict:
     """Stream one capture into ``<out_dir>/<source_id>.npz`` plus a manifest.
 
     Returns the manifest. The shard is written only after the whole source was
@@ -538,6 +539,9 @@ def ingest_capture(*, source: str, source_id: str, role: str, label_rule_path: P
                 if target is None:
                     counts["flows_label_excluded"] += 1
                     continue
+                if on_kept_flow is not None:
+                    # Read-only hook: called for each row that enters the shard, in shard order.
+                    on_kept_flow(flow, index)
                 features.append(flow[feature_key]); labels.append(target)
                 windows.append(index); first_seen.append(flow["first_seen"])
                 label_name = {1: "attack", 0: "benign", -1: "unlabeled"}[target]
