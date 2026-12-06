@@ -31,5 +31,6 @@
   "seed": 1907,
   "threshold_rule": "99.75th percentile of TRAINING benign scores (train-only)",
   "criteria_for_reporting": "recall and FPR with Wilson 95% intervals; same gate v2 numbers as before, applied to validation only",
-  "decision_rule": "Validation v2 may be used to choose between baselines. The Friday test is run only after a separate registration."
+  "decision_rule": "Validation v2 may be used to choose between baselines. The Friday test is run only after a separate registration.",
+  "user_decision_20261206": "The Friday test is NOT to be run. Decided by the user on 06.12.2026."
 }
