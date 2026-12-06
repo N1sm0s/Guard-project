@@ -31,8 +31,17 @@
     "One attacker and one victim address; lab traffic only."
   ],
   "script_sha256": "3f24fd06cc0c87854edd5db210623e43d922f0c72405957a981941811f351b61",
-  "run_status": "not run",
+  "run_status": "run",
   "test_decision": "No promotion. No new lab captures. The script is to be written and its hash registered after review, before any run.",
   "script": "tools/lab/training_composition.py",
-  "note_on_fold": "Uses the corrected fold in tools/lab/udp53_v2_size_ablation.py (held-out family excluded from training; bug fixed in b95f54f)."
+  "note_on_fold": "Uses the corrected fold in tools/lab/udp53_v2_size_ablation.py (held-out family excluded from training; bug fixed in b95f54f).",
+  "result": {
+    "result_file": "outputs/lab/candidates/training-composition-v1/training-composition-v1-result.json",
+    "T1_all": "recall 1.000 (lower 1.000), background 2/778, C1 and C2 pass",
+    "T2_no_scan": "recall 0.615 (lower 0.613), background 1/778, pass",
+    "T3_no_flood": "recall 0.000, background 2/778, C1 FAILS",
+    "T4_no_ssh": "recall 1.000, background 4/778, C2 FAILS (upper bound above 0.01)",
+    "T5_none": "NOT A VALID REFERENCE: all 778 background flows flagged with no attack training (single-class training gives a degenerate threshold). Its warning in the automatic decision text is withdrawn.",
+    "decision": "The udp53 detection depends on the flood family being in training: without flood-03 the held-out recall is 0.000. Removing scan does not change it. This is a result in lab data, not a promotion."
+  }
 }

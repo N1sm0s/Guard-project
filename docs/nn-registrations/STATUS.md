@@ -53,3 +53,6 @@ Criteria and decisions are in each file. Nothing here promotes a model. Friday t
 - Corrected rerun on the identical shard set (lab-udp53-same-set-rerun-20261206): removing size features drops udp53 recall to 0.000 on v1 AND on v2. The size dependence is not caused by frame copies.
 - Size-only model (M2): v1 recall 1.000, v2 recall 0.615 (both still pass the registered C1 and C2 criteria). Copy removal changes the size-only recall; to be checked.
 - The earlier conclusion 'depends on training families' is withdrawn: it came from the bug.
+
+## Update 2026-12-06: training composition
+- lab-training-composition-20261206 run on v2: udp53 held-out recall depends on the flood family (flood-03). Without flood the recall is 0.000; without scan it stays 0.615. T5 (no attacks) is invalid as a reference.
