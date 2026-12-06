@@ -1,0 +1,31 @@
+{
+  "registration_id": "lab-boost-candidate-20261206",
+  "status": "run_informational",
+  "date_utc": "2026-12-06",
+  "purpose": "Compare a gradient boosting learner with lab candidate v4 on the same data split. Tests whether the UDP background flags come from the learner or from the data. Research only. Not promotion. Not a gate result.",
+  "script": {
+    "path": "tools/lab/boost_lab_candidate.py",
+    "sha256": "b45c44d9f380ed325dd860d7aca43a4a35d7494ca8d6817100112c87148306e2",
+    "learner": "sklearn HistGradientBoostingClassifier, max_iter 200, learning_rate 0.1, max_leaf_nodes 31, class_weight balanced, random_state 1907"
+  },
+  "split": "Same as lab-mlp-candidate-v4-20261206 (imported from tools/lab/train_lab_candidate_v4.py): 14 attack shards, background training list, calibration real-benign-10-fix, test sess-benign-08 and real-benign-09-fix (778 flows), informational held-out real-benign-13b-full and real-benign-14-ssh-w600-fix.",
+  "new_evaluation_set": "real-benign-16-mixed-clean-w3600 (TCP 778, UDP 914). Not in training, not in threshold. Reported per protocol.",
+  "threshold_rule": "99.75th percentile of calibration-background scores (real-benign-10-fix). Not re-tuned on any test set.",
+  "primary_metric": "false positives on the 778-flow test background with Wilson 95 % upper bound, compared with v4 (142 of 778, 18.25 %).",
+  "decision_rule": "Informational. A learner change would need its own registration and a separate user decision. The gate bound (FPR <= 1 %, at least 381 normal flows per protocol) is stated, not applied.",
+  "limitations": [
+    "One stand, lab data only, artificial attacks.",
+    "Attack recall is training fit, not generalisation.",
+    "No attack set is held out."
+  ],
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used.",
+  "result": {
+    "manifest": "outputs/lab/candidates/boost-v1/boost-v1-manifest.json",
+    "threshold": 0.04260282784952268,
+    "test_background_778": "2 flagged (0.26 %, Wilson 95 % upper 0.93 %). v4 on the same set: 142 flagged (18.25 %).",
+    "clean_benign16": "TCP 0 of 778 flagged. UDP 899 of 914 flagged (98 %).",
+    "held_out_informational": "real-benign-13b-full (UDP) 120 of 480 flagged. real-benign-14-ssh-w600-fix 0 of 60 flagged."
+  },
+  "reading": "The learner matters a lot on the lab TCP and fixed background: boosting flags almost none, the MLP flagged 18 %. UDP background is still flagged. The UDP training background is 3248 flows versus 108213 UDP attack flows in sess-udp-03 (100 % UDP), so the class balance inside UDP is heavily skewed. Next step under consideration: more and different UDP normal traffic, and capping the attack UDP share per shard. Not promotion; the gate bound is not met for UDP."
+}
