@@ -1,0 +1,18 @@
+{
+  "registration_id": "lab-benign15-http-background-20261206",
+  "status": "preregistered_before_run",
+  "date_utc": "2026-12-06",
+  "purpose": "HTTP background (ordinary GET requests, small and medium files) as a second protocol for the false-positive check. The UDP background (benign-13b) and SSH background (benign-14) gave 100 % flags on v1-v4. Research only. Not promotion. Not a gate result.",
+  "script": {
+    "path": "tools/lab/lab_benign15_http_elevated.ps1",
+    "sha256": "eadf26bfc374a1a56a316dd66f3b4b8e3aba26de8cb8c238c69b4c23b36cae59"
+  },
+  "victim_server": "python3 -m http.server 8080 --bind 172.20.0.10 --directory /home/pavel2/www, started as pavel2 on 06.12.2026 (files index.html 35 B, small.bin 4 KB random, medium.bin 64 KB random). Only lab traffic.",
+  "scenario": "60 GET requests from the Windows lab host 172.20.0.1 to 172.20.0.10:8080, random file, 5 s spacing, about 6 minutes. Filter: IP 172.20.0.10, port 8080.",
+  "labels": "Journal window scenario_id benign-15 in outputs/lab/session/session-log.jsonl. Label rule written from the journal before any ingest, default exclude, ip_src 172.20.0.1, ip_dst 172.20.0.10.",
+  "split_plan": "Lab background is evaluation only, not training, until a registered candidate says otherwise. Reported as informational held-out lab set.",
+  "decision_rule": "Use as an additional benign check only if the journal window, the requests-ok count and the complete flow count agree (window 600 s single-window ingest, see benign-14 registration for why). Report flows and zero-false-positive bound with Wilson 95 %. No threshold change from this capture.",
+  "limitations": ["One stand, one web server, static files.", "Lab host is the client, not a real browser."],
+  "test_loaded": false,
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+}
