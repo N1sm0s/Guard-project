@@ -1,0 +1,48 @@
+{
+  "registration_id": "lab-udp53-size-20261206",
+  "status": "preregistered_design_not_run",
+  "date_utc": "2026-12-06",
+  "purpose": "Find out whether the udp53 detection (lab-udp53-ablation-20261206: detection 1.000 with size features, 0.000 without them) comes from the size of the flows alone. Two checks on existing shards, no new lab captures. Research only.",
+  "data": "Existing shards in outputs/lab/shards, read as stored. Held-out attacks: udp53 shards (sess-udp-03, seg-68b743878383, seg-96dc621453ef). Background test: sess-benign-08 and real-benign-09-fix (778 flows). Calibration: real-benign-10-fix. Background training: BACKGROUND_TRAIN.",
+  "size_features": {
+    "raw_columns": [
+      1,
+      2,
+      3,
+      8,
+      9,
+      12
+    ],
+    "names": [
+      "total_packets_log1p",
+      "total_bytes_log1p",
+      "max_direction_bytes_log1p",
+      "bytes_per_pkt_log1p",
+      "pkt_rate_log1p",
+      "log_total_pkts_x_dur"
+    ]
+  },
+  "check_M1_single_feature_separation": {
+    "what": "For each size feature, the ROC AUC of separating udp53 attack flows from the background test flows (score = the feature value). Descriptive, reported with the same numbers against the background training shards for stability.",
+    "reading": "AUC at or above 0.90 or at or below 0.10 means the feature alone separates the two sets well."
+  },
+  "check_M2_size_only_model": {
+    "what": "The same leave-one-family-out check as lab-family-holdout-20261206 for udp53, but the model sees only the six size features (boost-v1 settings, destination_port_53 not used).",
+    "criteria": {
+      "C1_recall": "Wilson 95% lower bound of the held-out udp53 detection rate is at least 0.50.",
+      "C2_background_fpr": "Wilson 95% upper bound of the false-positive rate on the 778 background test flows is at most 0.01."
+    }
+  },
+  "decision_rule": {
+    "M2_pass": "Size alone is enough to detect the held-out udp53 flows in this lab data. The detection is a volume difference. No new lab run is started until it is shown whether such volume is realistic for benign and attack traffic; that is a separate registration.",
+    "M2_fail": "Size alone is not enough. The earlier 1.000 needs the size features together with others; report which features are involved and stop for review. No new lab run."
+  },
+  "limitations": [
+    "The lab attack generator sets volume; a volume difference may be an artefact of how the tools were run.",
+    "Six features, one family, one attacker and one victim address.",
+    "No real-world traffic; results describe the lab data only."
+  ],
+  "script_sha256": "4ab27324616f26d233dfc74ef1b56fdbb27eac86f6c66bfc3a9ee0fe3abc7f04",
+  "run_status": "not run",
+  "test_decision": "No promotion. No new lab captures in this registration. Research only."
+}
