@@ -122,6 +122,15 @@ def test_feature_influence_ranks_dominant_feature_first():
     assert all(item["influence"] == 0 for item in top[1:])
 
 
+def test_format_top_features_for_display():
+    from integrityguard.network_classifier import format_top_features
+    text = format_top_features([{"feature": "a", "influence": 0.1234},
+                                {"feature": "b", "influence": -0.5}])
+    assert text == "a (+0.12), b (−0.50)"
+    assert format_top_features([]) == ""
+    assert format_top_features(None) == ""
+
+
 def test_assess_with_trained_checkpoint_reports_top_features(tmp_path):
     import torch
     from torch import nn

@@ -211,6 +211,15 @@ def feature_influence(model, vector, feature_names, top_k: int = 5, block_index:
     return rows[:top_k]
 
 
+def format_top_features(items) -> str:
+    """Human-readable line for the window: 'feature (+0.12), other (−0.50)'. Empty when there is nothing to show."""
+    parts = []
+    for item in items or []:
+        sign = "+" if item["influence"] >= 0 else "−"
+        parts.append(f"{item['feature']} ({sign}{abs(item['influence']):.2f})")
+    return ", ".join(parts)
+
+
 def assess_network_with_classifier(snapshot: dict, app_state: dict, checkpoint_path: Path) -> dict:
     """Score one real telemetry snapshot with the local network classifier.
 

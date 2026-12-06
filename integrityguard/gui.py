@@ -1951,6 +1951,10 @@ class MainWindow(QMainWindow):
         actions_html = probabilities_html + f"<b>Предложение классификатора:</b> {decision_word}"
         if probs:
             actions_html += f"<br>{nn_result.get('summary', '')}"
+            from .network_classifier import format_top_features
+            top_text = format_top_features(nn_result.get("top_features"))
+            if top_text:
+                actions_html += f"<br><b>Главные признаки решения:</b> {top_text}"
         # Полная техническая формулировка доступна в подсказке, не на основном экране.
         self.actions.setToolTip(nn_result.get("summary", ""))
         from .check_hints import ADVICE_NOTE, hints as _hints
