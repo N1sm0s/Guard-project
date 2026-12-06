@@ -43,5 +43,9 @@
     "reference": "Same model on benign-16 UDP 899 of 914; benign-13b UDP 120 of 480.",
     "result_file": "outputs/lab/candidates/boost-udp-heldout-v2/boost-udp-heldout-v2-result.json"
   },
-  "reading": "The registered model does not flag the new request/response UDP set (0 of 398). The UDP false positives therefore do not come from UDP request/response in general. Differences from benign-16 that may matter: the lab set on 5300 used a fixed short reply (resp: + 32 bytes); the new set uses varied replies of 64-1200 bytes on port 5400. One set cannot separate port from reply size. Not promotion; no gate status changed. Open: the 2 missing flows (398 vs 400 exchanges) are not explained yet."
+  "reading": "The registered model does not flag the new request/response UDP set (0 of 398). The UDP false positives therefore do not come from UDP request/response in general. Differences from benign-16 that may matter: the lab set on 5300 used a fixed short reply (resp: + 32 bytes); the new set uses varied replies of 64-1200 bytes on port 5400. One set cannot separate port from reply size. Not promotion; no gate status changed. Open: the 2 missing flows (398 vs 400 exchanges) are not explained yet.",
+  "flow_count_check": {
+    "result": "398 forward flows = 396 single exchanges + 2 flows that each hold 2 exchanges (source port reused; UDP has no FIN so the aggregator keeps them as one flow). 396 + 4 = 400 exchanges, all 400 replies received by the client. Not a capture loss.",
+    "packets": "8000 packets; 10 per 5-tuple, same as benign-16 (10 per tuple in 1800 of 1828 tuples). Not specific to this set; the ingest default (no same-timestamp dedupe) is the same as in every shard so far."
+  }
 }

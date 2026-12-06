@@ -1,0 +1,34 @@
+{
+  "registration_id": "lab-udp-port-size-separation-20261206",
+  "status": "preregistered_design_only",
+  "date_utc": "2026-12-06",
+  "purpose": "Separate server port from reply size. Score both arms with the registered boosting model (lab-boost-candidate-20261206), no retraining, no threshold change. Informational. Not promotion.",
+  "hypotheses": "If UDP flags come from reply size or shape, arm B (port 5400, fixed short reply) will be flagged and arm A will not. If they come from port, arm A (port 5300, varied replies) will be flagged and arm B will not. Neither flagged: the earlier flags depended on something else. Both flagged: neither alone.",
+  "arms": {
+    "A": {
+      "server_port": 5300,
+      "reply_bytes": "varied 64-1200 (seed 1907)",
+      "requests": 300,
+      "spacing_s": 3
+    },
+    "B": {
+      "server_port": 5400,
+      "reply_bytes": "fixed 32",
+      "requests": 300,
+      "spacing_s": 3
+    }
+  },
+  "client": "same request format as tools/lab/udp_heldout_client.py, one arm after the other on 172.20.0.5 -> 172.20.0.10",
+  "responder": "must answer both ports; preflight checks listeners on 5300 and 5400 with ss before any capture starts (v2 rule)",
+  "capture": "one Pktmon capture, filter on 172.20.0.10 ports 5300 and 5400, elevated script to be written and hashed before its run",
+  "label_rule": "benign, udp, ip_src 172.20.0.5 -> ip_dst 172.20.0.10, journal window. Arms are separated by port only in the analysis, not in the rule (rules do not match ports).",
+  "criteria": {
+    "primary": "UDP flows flagged per arm at the registered threshold 0.04260282784952268, Wilson 95 % upper bound."
+  },
+  "reference": "held-out v2 (port 5400, varied replies): 0 of 398; benign-16 (port 5300, fixed 32-byte reply): 899 of 914.",
+  "limitations": [
+    "Two arms are not a full factorial design.",
+    "The reply size and the port are both changed relative to the references, so each arm compares to one reference only."
+  ],
+  "test_decision": "The Friday test is not to be run (user decision 06.12.2026). Thursday is not used."
+}
