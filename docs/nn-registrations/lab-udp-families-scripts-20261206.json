@@ -5,11 +5,12 @@
   "purpose": "Scripts for the UDP family captures planned in lab-udp-port-families-plan-20261206 (approved by the user). Nothing is captured or run here. The elevated launcher and the capture start need the user's UAC.",
   "scripts": {
     "responder": {"path": "tools/lab/udp_families_responder.py", "sha256": "2632dea92a32842589c0fca7f5eb210cb0686157e8d15a06220fcadec0f22fce", "modes": "nxdomain (F1, F3, BENIGN) and large (F2): NOERROR with one TXT answer of 780 bytes (reply 826 bytes)"},
-    "client": {"path": "tools/lab/udp_families_client.py", "sha256": "b82779e06e7dc95214c94ff0b2d5ca6accf0b6eaf06475f7afe11d0f4ba97c45", "plan": "F1 300 queries at 2 s; F2 300 at 2 s; F3 120 at 10 s; BENIGN 300 at 2 s; seed 1907"}
+    "client": {"path": "tools/lab/udp_families_client.py", "sha256": "b82779e06e7dc95214c94ff0b2d5ca6accf0b6eaf06475f7afe11d0f4ba97c45", "plan": "F1 300 queries at 2 s; F2 300 at 2 s; F3 120 at 10 s; BENIGN 300 at 2 s; seed 1907"},
+    "elevated_launcher": {"path": "tools/lab/lab_udp_families_elevated.ps1", "sha256": "5ccf6d90124dc487a725862fd9460c74f28c41f626d3de5a2785f237cf41561a", "note": "Runs in an elevated PowerShell by the user; UAC confirmed by the user only. Parse-checked, not run."}
   },
   "setting": "172.20.0.5 to 172.20.0.10 port 5354 only. Synthetic names; lab subnet only.",
   "order": "F1 (responder nxdomain), then F2 (responder large), then F3 (responder nxdomain), then BENIGN (responder nxdomain). The responder is restarted between families. Each capture records its own SHA-256 and query and response counts before any scoring.",
-  "not_yet": ["elevated capture launcher (lab_udp_families_elevated.ps1, to be written and registered)", "any capture"],
+  "not_yet": ["any capture; the elevated launcher must be started by the user with UAC"],
   "run_status": "not run",
   "test_decision": "No promotion. Research only."
 }
