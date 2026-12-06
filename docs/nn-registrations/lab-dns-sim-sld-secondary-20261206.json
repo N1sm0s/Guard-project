@@ -1,6 +1,6 @@
 {
   "registration_id": "lab-dns-sim-sld-secondary-20261206",
-  "status": "preregistered_not_scored",
+  "status": "preregistered_script_ready_not_scored",
   "date_utc": "2026-12-06",
   "purpose": "Secondary analysis of the lab DNS simulation capture (lab-dns-sim-20261206): does the normalized entropy of the second-level label separate generated-looking names from ordinary names? Research only; no model, threshold or verdict.",
   "depends_on": "lab-dns-sim-20261206 (capture, arms B and G, label rules). This registration does not change that registration's criteria; its primary criterion C2 stays as registered.",
@@ -24,8 +24,9 @@
     "Two-part public suffixes (co.uk and similar) are not handled; the lab names use only .com and .net."
   ],
   "scoring": {
-    "script": "not yet written; to be written and hash-registered before the scoring run",
-    "capture_file": "dns-sim-20261206T170745Z.pcapng (to be confirmed from the journal entry scenario dns-sim)"
+    "path": "tools/lab/score_dns_sim_sld.py",
+    "sha256": "9401eaefb6a7e85593f8b050b6f78ded19b613bf53154e5b8a8cb941e911ada9",
+    "status": "registered before scoring; not run"
   },
   "test_decision": "No promotion. Friday test not run (user decision 06.12.2026). Research only."
 }
