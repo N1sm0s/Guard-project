@@ -63,7 +63,8 @@ def fold(families, background_train, positions):
         x, y = keep_cols(sid)
         return x[:, positions], y
 
-    parts = [load(s) for s in background_train] + [load(s) for v in families.values() for s in v]
+    # Held-out family excluded from training (fixed after a bug that included it).
+    parts = [load(s) for s in background_train] + [load(s) for name, v in families.items() if name != "udp53" for s in v]
     clf = fh.fit(np.concatenate([x for x, _ in parts]), np.concatenate([y for _, y in parts]))
     cal_x, _ = load(CALIBRATION)
     thr = float(np.quantile(clf.predict_proba(cal_x)[:, 1], 0.9975))

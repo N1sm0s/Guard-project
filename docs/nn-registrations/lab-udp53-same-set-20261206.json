@@ -1,6 +1,6 @@
 {
   "registration_id": "lab-udp53-same-set-20261206",
-  "status": "preregistered_design_not_run",
+  "status": "invalidated_training_bug",
   "date_utc": "2026-12-06",
   "purpose": "Separate the effect of frame-copy removal from the effect of missing shards. The v2 run (lab-udp53-v2-size-ablation-20261206) compared v1 with full training lists against v2 with fewer shards. This run uses the identical shard set on both folders.",
   "shard_set": "All shards present in outputs/lab/shards_v2 (39 shards). v1 is restricted to the same names. Excluded from both: real-flood-02, real-scan-01, real-scan-02, real-scan-03, real-ssh-01, sess-benign-07.",
@@ -18,5 +18,6 @@
     "result_file": "outputs/lab/candidates/udp53-same-set/udp53-same-set-result.json",
     "summary": "On the identical shard set, v1 and v2 give recall 1.000 in every ablation, including size removal. Copy removal does not change udp53 detection on this set. The v1 drop to 0.000 with size removed (lab-udp53-ablation-20261206) is reproduced only with the full v1 training set (flood-02, scan-01/02/03, ssh-01, sess-benign-07 included); it is a training-set effect. The background criteria C2 change between runs by one or two flows on 778 background flows.",
     "consequence": "The conclusion that detection rests on size features is not established: it depends on which families are in training. Earlier summaries that said so are superseded by this record."
-  }
+  },
+  "invalid_note": "INVALID: the training set included the held-out udp53 attack shards (bug in fold: families.values() instead of families other than udp53). Outputs moved to outputs/lab/candidates/*-INVALID-training-bug. Corrected fold; rerun required. Bug found 2026-12-06 before any composition run."
 }

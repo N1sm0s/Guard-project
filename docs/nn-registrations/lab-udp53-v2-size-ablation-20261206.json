@@ -1,6 +1,6 @@
 {
   "registration_id": "lab-udp53-v2-size-ablation-20261206",
-  "status": "preregistered_design_not_run",
+  "status": "invalidated_training_bug",
   "date_utc": "2026-12-06",
   "purpose": "Repeat on the copy-free v2 shards the two udp53 checks that gave the size finding on v1: M1 (per-feature AUC of udp53 attacks against background) and M2 (size-only held-out model), and the group ablation. Test whether the v1 findings survive removal of frame copies, which inflate volume features. Research only.",
   "data": "outputs/lab/shards_v2 only (registration lab-shards-v2-nocopy-20261206 and its amendments). Training lists are filtered to shards present in v2: flood-02, scan-01, scan-02, scan-03, ssh-01 and sess-benign-07 are excluded there.",
@@ -17,5 +17,6 @@
   ],
   "script_sha256": "c327532b58671427f459ac363527bda0afad8d83a6d066ca7944c52d9337441f",
   "run_status": "not run",
-  "test_decision": "No promotion. No new lab captures. Research only."
+  "test_decision": "No promotion. No new lab captures. Research only.",
+  "invalid_note": "INVALID: the training set included the held-out udp53 attack shards (bug in fold: families.values() instead of families other than udp53). Outputs moved to outputs/lab/candidates/*-INVALID-training-bug. Corrected fold; rerun required. Bug found 2026-12-06 before any composition run."
 }
