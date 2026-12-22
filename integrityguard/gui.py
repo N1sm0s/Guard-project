@@ -1851,6 +1851,18 @@ class MainWindow(QMainWindow):
                                   "＋  Показать доказательства и технические детали")))
         p.lay.addWidget(self.check_details_toggle)
         p.lay.addWidget(self.check_details)
+        # Bounded read-only assistant: local telemetry, observed indicators and DShield context.
+        self.assistant_status = label("Помощник анализирует выбранный снимок; метки и правила не меняет. "
+                                      "При необходимости обновит локальный кэш DShield.",
+                                      muted=True, wrap=True)
+        self.assistant_report = QPlainTextEdit(readOnly=True)
+        self.assistant_report.setPlaceholderText("Нажмите «Сформировать разбор снимка» после завершения проверки.")
+        self.assistant_report.setMinimumHeight(190)
+        self.assistant_button = QPushButton("Сформировать разбор снимка")
+        self.assistant_button.setEnabled(False)
+        self.assistant_button.clicked.connect(self._run_network_assistant)
+        p.lay.addWidget(card(self.assistant_status, self.assistant_button, self.assistant_report,
+                             title="Помощник по сетевому снимку"))
         p.lay.addWidget(card(self.actions, title="Рекомендуемое действие"))
         # Решение оператора: записывается в журнал аудита, блокировка трафика этим не выполняется
         self.dec_btns = {}
@@ -2065,6 +2077,33 @@ class MainWindow(QMainWindow):
             return
         LabelingDialog(event, DATA / "online" / "network_label_reviews.sqlite", self).exec()
 
+    def _run_network_assistant(self):
+        """Runs a bounded read-only analysis of the current event in a worker thread."""
+        from .network_evidence import NetworkEventLog
+        from .network_assistant import build_snapshot_assessment
+        event_id = getattr(self, "_current_event_id", None)
+        if not event_id:
+            self.assistant_status.setText("Сначала дождитесь завершения проверки снимка.")
+            return
+        event = NetworkEventLog(DATA / "online" / "network_events.sqlite").get(event_id)
+        if event is None:
+            self.assistant_status.setText("Выбранный снимок не найден в журнале телеметрии.")
+            return
+        self.assistant_button.setEnabled(False)
+        self.assistant_status.setText("Работают роли телеметрии, признаков и контекста DShield…")
+
+        def job(_):
+            return build_snapshot_assessment(event, cache_path=DATA / "network_intel" / "dshield.json")
+
+        def done(result):
+            self.assistant_report.setPlainText(result["report"])
+            self.assistant_status.setText(
+                f"Готово: событие {result['event_id']}; три роли завершены. "
+                "Результат не является меткой или вердиктом.")
+
+        worker = self.run_bg(job, done, button=self.assistant_button)
+        worker.fail.connect(lambda message: self.assistant_status.setText(f"Разбор не выполнен: {message}"))
+
     def _record_operator_decision(self, key: str):
         """Writes the operator's choice to the audit chain. It does not block or change traffic."""
         import getpass
@@ -2132,6 +2171,7 @@ class MainWindow(QMainWindow):
         for decision_button in self.dec_btns.values():
             decision_button.setEnabled(False)
         self.label_snapshot_btn.setEnabled(False)
+        self.assistant_button.setEnabled(False)
         self._check_inflight_event_id = event_id
         self._check_status_lbl.setText(f"\U0001f9e0 Анализируем событие {str(event_id)[:20]}\u2026")
 
@@ -2229,6 +2269,7 @@ class MainWindow(QMainWindow):
             for btn in self.dec_btns.values():
                 btn.setEnabled(True)
             self.label_snapshot_btn.setEnabled(True)
+            self.assistant_button.setEnabled(True)
             self._check_progress_bar.setValue(100)
             verdict = ev.get("verdict", "REVIEW")
             rs = ev.get("risk_score", 0)
